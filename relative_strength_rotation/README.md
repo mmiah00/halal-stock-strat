@@ -53,6 +53,16 @@ score(ticker) = price[t] / price[t - lookback] - 1
 - Intraday variant: lookback = `LOOKBACK_BARS` = 6 hourly bars (~1 trading day), evaluated every
   `REBALANCE_INTERVAL_HOURS` = 2 hours during market hours. Six bars over a two-bar rebalance
   keeps the same 3:1 lookback-to-rebalance ratio as the monthly version, just rescaled to hours.
+  Ranking bars come from the **Alpaca Market Data API** (`alpaca_common.py`), not IBKR — switched
+  2026-11-28 after IBKR/TWS needing a persistent, logged-in desktop session repeatedly caused
+  missed cycles (TWS simply not running when cron fired, or connection timeouts mid-fetch).
+  Alpaca needs only a static API key/secret pair sent as HTTP headers, no session to babysit, and
+  fetches the whole 131-ticker universe in a single batched request instead of IBKR's
+  one-ticker-at-a-time loop — a fetch that used to take 4-5 minutes now takes well under a
+  second. Uses the free-tier IEX feed (confirmed working; the commonly-advertised free delayed-SIP
+  feed was tested and rejected outright by this account — `invalid feed: delayed_sip`), which
+  covers ~2-3% of consolidated volume rather than the full tape — a reasonable tradeoff at hourly
+  granularity, not a concern for sub-second price precision.
 
 **Selection.** Rank all scoreable names and take the top `TOP_N` = 10, equal-weighted. If fewer
 than `MIN_UNIVERSE` = 15 names have a valid score at decision time (e.g. a data gap), the
