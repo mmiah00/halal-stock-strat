@@ -22,9 +22,13 @@ ways that are simply uneconomical once real spread/commissions exist, or depleti
 cash fast enough that most 2-hour cycles end up doing nothing because no cash has freed up yet
 (which is likely, and is the system naturally throttling itself, not a bug).
 
-WHY WEBULL ONLY, NO IBKR-DRY-RUN-STYLE EQUIVALENT: IBKR is still used here, but only for
-intraday ranking bars (read-only market data, via rotation_common), exactly like the monthly
-Webull script. Execution is Webull-only. There is no intraday equivalent of
+DATA SOURCE: Alpaca Market Data (alpaca_common.py), not IBKR. Switched 2026-11-28 — IBKR/TWS
+needing a persistent, logged-in desktop session was a recurring source of missed cycles (TWS
+not running when cron fired, connection timeouts mid-fetch). Alpaca's market-data API needs
+only a static API key/secret pair sent as HTTP headers, no session to babysit, and fetches the
+whole universe in one batched request instead of IBKR's one-ticker-at-a-time loop (which was
+also the slowest part of every cycle). See alpaca_common.py's module docstring for the feed
+choice and free-tier details. Execution remains Webull-only; there is no intraday equivalent of
 relative_strength_rotation_live.py (the IBKR paper-account version) because that would be a
 third, separate thing to build and validate; this script's DRY_RUN default is what stands in
 for that caution here.
@@ -52,11 +56,12 @@ they're capital being deployed. This requires WSL-to-Windows interop (powershell
 reachable; if it isn't, the popup silently logs a warning and the trading logic is unaffected.
 
 FAILURE POP-UP: fires when a cycle dies before it ever gets to placing orders — Webull
-connection/auth failure, or IBKR unreachable (the latter is the single most common real failure
-mode so far: TWS simply wasn't running on the Windows host when cron fired, e.g. the missed
-8:30am CT cycle on 2026-10-06). Unlike the trade pop-up there's no separate detail HTML; clicking
-the toast opens this script's own log file directly, since the traceback is already there. See
-webull_common.send_failure_popup.
+connection/auth failure, or the Alpaca data fetch failing. Before the 2026-11-28 data-source
+switch, an unreachable/not-running TWS was the single most common real failure mode (e.g. the
+missed 8:30am CT cycle on 2026-10-06); that whole class of failure no longer applies since
+Alpaca has no desktop session to be "not running." Unlike the trade pop-up there's no separate
+detail HTML; clicking the toast opens this script's own log file directly, since the traceback
+is already there. See webull_common.send_failure_popup.
 """
 from __future__ import annotations
 
@@ -68,16 +73,12 @@ from pathlib import Path
 
 import pandas as pd
 
-try:
-    from ib_insync import IB, util
-except ImportError as exc:
-    raise ImportError('Install ib-insync first: pip install ib-insync') from exc
-
 from rotation_common import (
     TOP_N, MIN_UNIVERSE,
-    is_market_open_now, load_universe, fetch_recent_intraday_closes,
+    is_market_open_now, load_universe,
     compute_target_basket_intraday, build_orders as _build_orders,
 )
+from alpaca_common import build_data_client, fetch_recent_intraday_closes as fetch_recent_intraday_closes_alpaca
 from webull_common import (
     build_trade_client, get_free_cash_and_positions, managed_nav, get_cost_basis,
     compute_realized_pnl, send_trade_popup, send_failure_popup, send_no_action_popup,
@@ -98,10 +99,6 @@ TRADE_LOG_CSV_COLUMNS = ['timestamp', 'side', 'ticker', 'success', 'account_bala
 
 DRY_RUN = False  # flipped live 2026-10-05, after a single manually-supervised real test trade confirmed the order path works
 
-IB_HOST = '172.27.224.1'
-IB_PORT = 7497
-IB_CLIENT_ID = 74  # distinct from the monthly script's (73) and the email/dashboard scripts'
-
 REBALANCE_INTERVAL_HOURS = 2
 # The four intended rebalance times (America/Chicago) this is cron-scheduled for, and how far
 # outside them a firing is still trusted. Added 2026-10-16 after cron fired this script twice in
@@ -113,10 +110,9 @@ REBALANCE_INTERVAL_HOURS = 2
 # narrower, independent check on top of it.
 SCHEDULED_TIMES_CT = [(8, 30), (10, 30), (12, 30), (14, 30)]
 SCHEDULE_TOLERANCE_MINUTES = 10
-BAR_SIZE = '1 hour'
 BAR_MINUTES = 60
 LOOKBACK_BARS = 6        # ~1 trading day of hourly bars; keeps the monthly strategy's 3:1 lookback:rebalance ratio
-FETCH_DURATION = '2 D'   # enough bars for LOOKBACK_BARS + buffer, small/fast request
+FETCH_LOOKBACK_DAYS = 2  # enough bars for LOOKBACK_BARS + buffer, small/fast request
 
 # Same execution parameters as the monthly script — same account, same small-balance reasoning.
 INVESTABLE_FRACTION = 0.98
@@ -239,24 +235,25 @@ def main() -> int:
         return 1
     log.info('using Webull account_id=%s', account_id)
 
-    util.patchAsyncio()
-    ib = IB()
     try:
-        ib.connect(IB_HOST, IB_PORT, clientId=IB_CLIENT_ID, readonly=True, timeout=20)
+        data_client = build_data_client()
     except Exception as exc:
-        log.exception('could not connect to IBKR at %s:%d for ranking data', IB_HOST, IB_PORT)
-        send_failure_popup('IBKR connection', str(exc), LOG_PATH, log)
+        log.exception('could not set up Alpaca data client')
+        send_failure_popup('Alpaca connection/auth', str(exc), LOG_PATH, log)
         return 1
 
+    universe = load_universe()
+    universe_set = set(universe)
+    log.info('%d candidate halal stocks in the universe', len(universe))
     try:
-        universe = load_universe()
-        universe_set = set(universe)
-        log.info('%d candidate halal stocks in the universe', len(universe))
-        intraday_closes = fetch_recent_intraday_closes(ib, universe, duration=FETCH_DURATION, bar_size=BAR_SIZE)
-        selected, ranked, last_price = compute_target_basket_intraday(
-            intraday_closes, LOOKBACK_BARS, TOP_N, MIN_UNIVERSE, bar_minutes=BAR_MINUTES)
-    finally:
-        ib.disconnect()
+        intraday_closes = fetch_recent_intraday_closes_alpaca(
+            data_client, universe, lookback_days=FETCH_LOOKBACK_DAYS, bar_minutes=BAR_MINUTES)
+    except Exception as exc:
+        log.exception('could not fetch intraday bars from Alpaca for ranking data')
+        send_failure_popup('Alpaca data fetch', str(exc), LOG_PATH, log)
+        return 1
+    selected, ranked, last_price = compute_target_basket_intraday(
+        intraday_closes, LOOKBACK_BARS, TOP_N, MIN_UNIVERSE, bar_minutes=BAR_MINUTES)
 
     free_cash, current_positions = get_free_cash_and_positions(trade_client, account_id)
     log.info('Webull free cash=$%.2f, %d total positions in account (unmanaged ones left untouched)',
@@ -271,7 +268,7 @@ def main() -> int:
             write_last_rebalance_time(now)
         return 0
 
-    log.info('selected top %d by trailing %d-bar (%s) return: %s', TOP_N, LOOKBACK_BARS, BAR_SIZE, selected)
+    log.info('selected top %d by trailing %d-bar (%d min) return: %s', TOP_N, LOOKBACK_BARS, BAR_MINUTES, selected)
     log.info('full ranking:\n%s', (ranked * 100).round(1).to_string())
 
     nav = managed_nav(free_cash, current_positions, last_price, universe_set)

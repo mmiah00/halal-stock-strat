@@ -135,13 +135,14 @@ relative_strength_rotation/
 └── live/
     ├── rotation_common.py                — shared signal/ranking/order-sizing logic (both monthly & intraday)
     ├── webull_common.py                  — Webull API integration: auth, balances/positions, order placement, Windows toast notifications
+    ├── alpaca_common.py                  — Alpaca Market Data integration: ranking-bar fetch for the live intraday script (see below)
     ├── relative_strength_rotation_live.py        — monthly strategy, IBKR execution (DRY_RUN only, never gone live)
     ├── relative_strength_rotation_email.py       — monthly strategy, emails suggested trades for a hypothetical $150 portfolio (no real orders, ever)
     ├── relative_strength_rotation_webull.py      — monthly strategy, Webull execution (DRY_RUN only, not currently scheduled)
-    ├── relative_strength_rotation_webull_intraday.py — ⚠ the live, real-money script — 2-hour cadence, Webull execution
+    ├── relative_strength_rotation_webull_intraday.py — ⚠ the live, real-money script — 2-hour cadence, Webull execution, Alpaca ranking data
     ├── rotation_dashboard_snapshot.py    — builds a JSON snapshot for the (separate, hypothetical-portfolio) website dashboard
     ├── build_dashboard.py / dashboard_template.html / dashboard.html — real-money performance dashboard for the live strategy (see below)
-    ├── *_credentials.env(.example)       — Webull/email API credentials (the non-`.example` files are gitignored)
+    ├── *_credentials.env(.example)       — Webull/email/Alpaca API credentials (the non-`.example` files are gitignored)
     ├── conf/token.txt                    — cached Webull auth token (gitignored)
     ├── *.log, *_cron.log, *_state.*, *trade_log.*  — runtime logs/state (all gitignored; the trade logs are the closest thing to a ledger)
     └── trade_popups/                     — one HTML detail page per live trade cycle, opened by clicking the Windows toast notification
