@@ -1,0 +1,65 @@
+name: Paper Trade — Phase 3 TOI/Reversal (Alpaca paper account)
+
+# EXPERIMENTAL — see intraday_microstructure/paper_trade_toi_reversal.py's module docstring.
+# This tests a signal (phase3_trade_imbalance.ipynb's combined filter) whose backtest result
+# was explicitly flagged as provisional, using Alpaca's $100k PAPER account — not real money,
+# but real current prices and a real (paper) order book.
+#
+# One trigger per day, one long-running job: the script itself loops internally once per minute
+# for the session (see its docstring for why — a single job avoids both the per-run overhead of
+# 390 separate invocations and the awkwardness of coordinating state across them). The job's
+# timeout is set just under GitHub's 6-hour hard cap; the script's own internal cutoff (stop
+# opening new positions ~35 min before the close, see SESSION_CUTOFF_MINUTES_BEFORE_CLOSE) is
+# what actually ends each session cleanly, not this timeout — this timeout is a backstop for if
+# the script somehow hangs, not the primary exit path.
+"on":
+  schedule:
+    # 13:25 UTC = 9:25am ET in EDT (summer, 5 min before the 9:30am open) or 8:25am ET in EST
+    # (winter, 65 min before open). Deliberately always at-or-before the open in both regimes,
+    # never after — firing early is harmless (the script's own get_clock().is_open check just
+    # waits/exits), firing after the open would mean missing however many minutes were skipped.
+    - cron: '25 13 * * 1-5'
+  workflow_dispatch: {}
+
+concurrency:
+  group: paper-trade-toi
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    defaults:
+      run:
+        working-directory: intraday_microstructure
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install alpaca-py==0.45.0 pandas==2.3.3 numpy==2.5.4
+
+      - name: Run session
+        env:
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
+        run: python paper_trade_toi_reversal.py
+
+      - name: Commit session state back to the repo
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in paper_trade_toi_reversal_state.csv; do
+            git add "$f" 2>/dev/null || true
+          done
+          if ! git diff --staged --quiet; then
+            git commit -m "Automated: paper-trade session state update [skip ci]"
+            git push
+          fi
