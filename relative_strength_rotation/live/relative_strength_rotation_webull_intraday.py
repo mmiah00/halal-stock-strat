@@ -45,15 +45,13 @@ SAFETY MODEL — same shape as the monthly Webull script:
     this timestamp, same reasoning as the monthly scripts.
   - Trade log, per-order sanity cap, preview-before-place: identical to the monthly script.
 
-TRADE POP-UP: fires once per cycle (not per order) whenever sells or buys actually happen,
-dry-run or real — see webull_common.send_trade_popup. A Windows toast notification can only
-show 3 lines of text (confirmed by testing two different APIs on 2026-10-05, not a library
-limitation), so the toast shows a timestamp, a sell/buy count, and net realized P&L; clicking
-it opens a full HTML table (one file per cycle, kept in relative_strength_rotation/live/trade_popups/, never overwritten
-so an old toast always opens the numbers that were true when it fired). Realized P&L only
-counts this cycle's sells against Webull's own reported cost basis — buys aren't profit yet,
-they're capital being deployed. This requires WSL-to-Windows interop (powershell.exe) to be
-reachable; if it isn't, the popup silently logs a warning and the trading logic is unaffected.
+TRADE NOTIFICATION: fires once per cycle (not per order) whenever sells or buys actually happen,
+dry-run or real — see webull_common.send_trade_popup (name unchanged from its Windows-toast
+days; it emails now, see that function's docstring for why). The email contains the full
+sell/buy detail table and net realized P&L, no 3-line toast limit to work around anymore.
+Realized P&L only counts this cycle's sells against Webull's own reported cost basis — buys
+aren't profit yet, they're capital being deployed. Sending is wrapped in its own try/except;
+a notification failure logs a warning and never affects the trading logic.
 
 FAILURE POP-UP: fires when a cycle dies before it ever gets to placing orders — Webull
 connection/auth failure, or the Alpaca data fetch failing. Before the 2026-11-28 data-source

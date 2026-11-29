@@ -1,0 +1,9 @@
+# Minimal set for relative_strength_rotation_webull_intraday.py running on GitHub Actions —
+# not a freeze of the whole dev environment (which also has Jupyter/matplotlib/etc. for the
+# notebooks elsewhere in this repo, none of which this script touches).
+pandas==2.3.3
+numpy==2.5.4
+pandas_market_calendars==5.4.0
+alpaca-py==0.45.0
+webull-openapi-python-sdk==3.0.4
+ib-insync==0.9.86

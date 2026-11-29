@@ -1,0 +1,79 @@
+name: Relative Strength Rotation — Intraday (live)
+
+# Fires every 30 minutes across a window wide enough to cover both US Central Time DST regimes
+# (CDT in summer is UTC-5, CST in winter is UTC-6), rather than hand-maintaining a cron schedule
+# that would otherwise need updating twice a year. The script's own is_within_scheduled_window()
+# check (relative_strength_rotation_webull_intraday.py) is the real source of truth for whether
+# a given firing is actually one of the four intended slots (8:30/10:30/12:30/14:30 CT) — it
+# rejects everything else near-instantly, before any Alpaca/Webull API call, so the "wasted"
+# firings cost a few seconds each, not meaningful compute. GitHub's own scheduling can also be
+# delayed by a few minutes under load; this cadence absorbs that too, same as it absorbed WSL
+# clock drift when this ran as a local cron job.
+#
+# GitHub auto-disables scheduled workflows after 60 days with no commits to the repo at all —
+# not specific to this workflow, a platform-wide inactivity rule. Unlikely to bite here since
+# every real rebalance attempt commits state/trade-log changes back (see the last step below),
+# but worth knowing if the repo ever goes fully dormant.
+"on":
+  schedule:
+    - cron: '0,30 13-21 * * 1-5'
+  workflow_dispatch: {}  # manual "Run workflow" button in the Actions tab, for testing
+
+concurrency:
+  group: rotation-intraday
+  cancel-in-progress: false  # never kill a run that might be mid-trade; let a second one queue instead
+
+permissions:
+  contents: write  # needed to commit state/trade-log/kill-switch files back to the repo
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: relative_strength_rotation/live
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run rotation cycle
+        env:
+          CONFIRM_LIVE: 'YES'
+          WEBULL_APP_KEY: ${{ secrets.WEBULL_APP_KEY }}
+          WEBULL_APP_SECRET: ${{ secrets.WEBULL_APP_SECRET }}
+          WEBULL_ACCOUNT_ID: ${{ secrets.WEBULL_ACCOUNT_ID }}
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
+          EMAIL_SMTP_USER: ${{ secrets.EMAIL_SMTP_USER }}
+          EMAIL_SMTP_APP_PASSWORD: ${{ secrets.EMAIL_SMTP_APP_PASSWORD }}
+        run: python relative_strength_rotation_webull_intraday.py --confirm-live
+
+      - name: Commit state/trade-log/kill-switch changes back to the repo
+        if: always()  # a failed cycle can still have updated the log/state before dying
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Explicit allowlist, never `git add -A`/`git add .` — this repo's history has
+          # SDK debug logs that leaked real API tokens before (scrubbed, see git log); a
+          # blanket add here would risk re-introducing exactly that class of leak.
+          #
+          # One `git add` call per file, not a single call with all four paths: `git add`
+          # aborts the ENTIRE command (stages nothing, exit 128) if even one pathspec doesn't
+          # match — confirmed by direct testing — and KILL_SWITCH_WEBULL_INTRADAY normally
+          # doesn't exist, which would otherwise silently block every real commit.
+          for f in relative_strength_rotation_webull_intraday_state.txt \
+                   webull_intraday_trade_log.txt \
+                   webull_intraday_trade_log.csv \
+                   KILL_SWITCH_WEBULL_INTRADAY; do
+            git add "$f" 2>/dev/null || true
+          done
+          if ! git diff --staged --quiet; then
+            git commit -m "Automated: rotation state/trade-log update [skip ci]"
+            git push
+          fi

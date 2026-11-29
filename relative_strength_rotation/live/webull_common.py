@@ -14,7 +14,9 @@ that across two scripts would let them silently drift apart.
 from __future__ import annotations
 
 import os
+import smtplib
 import uuid
+from email.mime.text import MIMEText
 from pathlib import Path
 
 import pandas as pd
@@ -27,14 +29,7 @@ except ImportError as exc:
 
 HERE = Path(__file__).resolve().parent
 CREDENTIALS_PATH = HERE / 'webull_credentials.env'
-
-# Absolute path, not the bare 'powershell.exe' command: an interactive WSL shell's PATH is
-# extended with the Windows PATH (via WSL interop), so 'powershell.exe' resolves fine there, but
-# cron jobs run with a minimal PATH that doesn't include it — confirmed 2026-10-15 when a cron
-# fire failed with FileNotFoundError even though the toast worked in every manual/interactive
-# test throughout this project. wslpath (also used below) is unaffected since it lives at
-# /usr/bin/wslpath, already on cron's default PATH.
-POWERSHELL_EXE = '/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe'
+EMAIL_CREDENTIALS_PATH = HERE / 'email_credentials.env'
 
 WEBULL_REGION_ID = 'us'
 WEBULL_MARKET = 'US'
@@ -239,15 +234,64 @@ def confirm_live_authorized(dry_run_flag: bool, cli_confirm_live: bool) -> bool:
 
 
 # --------------------------------------------------------------------------------------
-# Trade pop-up (Windows toast + full-detail HTML) — fires once per rebalance cycle, not per
-# order. Resilience is deliberate: every entry point here is meant to be wrapped by the
-# caller in a try/except, since a notification failure must never be allowed to affect
-# trading logic. See the module-level note in relative_strength_rotation_webull_intraday.py
-# for why this exists and what was verified (Windows toast notifications genuinely cap at 3
-# lines of text — confirmed by testing, not a library quirk — hence the toast-plus-HTML split).
+# Notifications — email, not Windows toast. Switched 2026-11-28 when the intraday script moved
+# to running on GitHub Actions: a toast fired via powershell.exe through WSL interop has no
+# equivalent on a Linux-only, GUI-less runner, so there's no "good enough" fallback here — this
+# had to become something that works from a headless environment, not a style preference.
+# Reuses the same Gmail-SMTP approach already proven in relative_strength_rotation_email.py
+# (and the same email_credentials.env file/convention), but duplicated here rather than
+# imported from that script, since this module is meant to be usable independent of the
+# monthly hypothetical-portfolio script it lives alongside.
+#
+# Every entry point here is meant to be wrapped by the caller in a try/except: a notification
+# failure must never be allowed to affect trading logic. Unlike the old 3-line toast limit,
+# email has no length constraint, so failure/no-action messages are no longer truncated.
 # --------------------------------------------------------------------------------------
-POPUP_DIR = HERE / 'trade_popups'
-MAX_POPUP_FILES = 200  # keep this bounded; each cycle writes a new file, this runs unattended
+def load_email_credentials() -> dict | None:
+    """Returns {'user', 'app_password'}, or None if not configured. Same precedence as
+    load_webull_credentials(): OS environment variables first (EMAIL_SMTP_USER,
+    EMAIL_SMTP_APP_PASSWORD), then a local KEY=VALUE file at EMAIL_CREDENTIALS_PATH."""
+    values = {
+        'user': os.environ.get('EMAIL_SMTP_USER'),
+        'app_password': os.environ.get('EMAIL_SMTP_APP_PASSWORD'),
+    }
+    if not values['app_password'] and EMAIL_CREDENTIALS_PATH.exists():
+        file_values = {}
+        for line in EMAIL_CREDENTIALS_PATH.read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            key, _, val = line.partition('=')
+            file_values[key.strip()] = val.strip()
+        values['user'] = values['user'] or file_values.get('EMAIL_SMTP_USER')
+        values['app_password'] = values['app_password'] or file_values.get('EMAIL_SMTP_APP_PASSWORD')
+    if not (values['user'] and values['app_password']):
+        return None
+    return values
+
+
+def send_email(subject: str, html_body: str, log) -> bool:
+    """Sends to itself (EMAIL_SMTP_USER as both sender and recipient), same convention as
+    relative_strength_rotation_email.py. Returns False (never raises) on any failure, since
+    every caller treats a notification failure as non-fatal to the actual trading cycle."""
+    creds = load_email_credentials()
+    if creds is None:
+        log.error('no email credentials configured (see email_credentials.env.example) — notification not sent')
+        return False
+    try:
+        msg = MIMEText(html_body, 'html')
+        msg['Subject'] = subject
+        msg['From'] = creds['user']
+        msg['To'] = creds['user']
+        with smtplib.SMTP('smtp.gmail.com', 587, timeout=20) as server:
+            server.starttls()
+            server.login(creds['user'], creds['app_password'])
+            server.sendmail(creds['user'], [creds['user']], msg.as_string())
+        log.info('notification email sent: %s', subject)
+        return True
+    except Exception:
+        log.exception('could not send notification email (non-fatal)')
+        return False
 
 
 def get_cost_basis(trade_client: TradeClient, account_id: str) -> dict[str, float]:
@@ -280,18 +324,11 @@ def compute_realized_pnl(sells: list[dict], cost_basis: dict[str, float], log) -
     return total
 
 
-def _cleanup_old_popups() -> None:
-    files = sorted(POPUP_DIR.glob('trade_*.html'), key=lambda p: p.stat().st_mtime)
-    for stale in files[:-MAX_POPUP_FILES]:
-        stale.unlink(missing_ok=True)
-
-
-def build_trade_detail_html(timestamp: pd.Timestamp, sells: list[dict], buys: list[dict], net_profit: float) -> Path:
-    """Writes one HTML file per cycle (never overwritten) and returns its path, so clicking
-    an older toast notification later always opens the numbers that were true at that time,
-    not whatever the most recent cycle happens to be."""
-    POPUP_DIR.mkdir(parents=True, exist_ok=True)
-
+def build_trade_detail_html(timestamp: pd.Timestamp, sells: list[dict], buys: list[dict], net_profit: float) -> str:
+    """Returns the full-detail HTML as a string, for use as an email body (MIMEText(..., 'html')).
+    Used to write one file per cycle to disk for a clickable Windows toast to open; now emailed
+    directly instead, since there's no local disk that survives between GitHub Actions runs for
+    a later click to find."""
     def rows(orders):
         return ''.join(
             f'<tr><td class="t">{o["ticker"]}</td><td class="n">{o["shares"]:.4f}</td>'
@@ -340,136 +377,50 @@ def build_trade_detail_html(timestamp: pd.Timestamp, sells: list[dict], buys: li
       Only sells realize a gain/loss — buys are capital being deployed, not profit yet.</div>
   </div>
 </body></html>'''
-
-    path = POPUP_DIR / f'trade_{timestamp.strftime("%Y%m%dT%H%M%SZ")}.html'
-    path.write_text(html)
-    _cleanup_old_popups()
-    return path
+    return html
 
 
 def send_trade_popup(timestamp: pd.Timestamp, sells: list[dict], buys: list[dict],
                       net_profit: float, dry_run: bool, log) -> None:
-    """Writes the detail HTML, then fires a 3-line Windows toast (the hard limit on a Windows
-    toast's text content — confirmed by testing, see relative_strength_rotation_webull_intraday.py)
-    whose click action opens that HTML. Requires running where WSL-to-Windows interop works
-    (powershell.exe reachable) — if it isn't, this logs a warning and does nothing else; a
-    notification failure must never block or fail the actual trading run."""
-    import subprocess
-
+    """Emails the full-detail trade table built by build_trade_detail_html. Name kept as
+    send_trade_popup (not renamed to send_trade_email) so relative_strength_rotation_webull_intraday.py
+    didn't need a call-site change when this moved off Windows toasts — only the inside of this
+    function changed."""
     try:
-        detail_path = build_trade_detail_html(timestamp, sells, buys, net_profit)
-        win_path = subprocess.run(['wslpath', '-w', str(detail_path)], capture_output=True, text=True, check=True).stdout.strip()
-
+        html = build_trade_detail_html(timestamp, sells, buys, net_profit)
         prefix = '[DRY RUN] ' if dry_run else ''
-        line1 = f'{prefix}{timestamp.strftime("%Y-%m-%d %H:%M %Z")}'
-        line2 = f'{len(sells)} sell(s), {len(buys)} buy(s) this cycle'
         sign = '+' if net_profit >= 0 else ''
-        line3 = f'Net realized P&L: {sign}${net_profit:,.2f} (click for detail)'
-
-        ps_script = f'''
-Import-Module BurntToast
-$t1 = New-BTText -Text {_ps_quote(line1)}
-$t2 = New-BTText -Text {_ps_quote(line2)}
-$t3 = New-BTText -Text {_ps_quote(line3)}
-$binding = New-BTBinding -Children $t1, $t2, $t3
-$visual = New-BTVisual -BindingGeneric $binding
-$content = New-BTContent -Visual $visual -Launch {_ps_quote('file:///' + win_path)} -ActivationType Protocol
-Submit-BTNotification -Content $content
-'''
-        result = subprocess.run(
-            [POWERSHELL_EXE, '-ExecutionPolicy', 'Bypass', '-Command', ps_script],
-            capture_output=True, text=True, timeout=30,
-        )
-        if result.returncode != 0:
-            log.warning('trade popup toast failed (non-fatal): %s', result.stderr[:500])
-        else:
-            log.info('trade popup sent, detail at %s', detail_path)
+        subject = f'{prefix}Rotation: {len(sells)} sell(s), {len(buys)} buy(s) — net P&L {sign}${net_profit:,.2f}'
+        send_email(subject, html, log)
     except Exception:
-        log.exception('could not send trade popup (non-fatal, trading was not affected)')
+        log.exception('could not send trade notification (non-fatal, trading was not affected)')
 
 
 def send_failure_popup(stage: str, error_message: str, log_path: Path, log) -> None:
-    """Fires a 3-line Windows toast when a scheduled cycle fails before it ever gets to placing
-    orders (e.g. Webull auth/connection failed, IBKR unreachable) — the silent-failure case that
-    send_trade_popup doesn't cover, since that one only fires once a cycle actually has sells or
-    buys to report. Clicking the toast opens the script's own log file (no separate detail page
-    needed here — the log already has the full traceback). Same resilience contract as
-    send_trade_popup: wrapped in try/except so a notification problem never raises into the
-    caller, which is already in its own failure path when this is called."""
-    import subprocess
-
+    """Emails when a scheduled cycle fails before it ever gets to placing orders (e.g. Webull
+    auth/connection failed, Alpaca data fetch failed) — the silent-failure case send_trade_popup
+    doesn't cover, since that one only fires once a cycle actually has sells or buys to report.
+    log_path is unused now (there's no local log file to link to from an email the way a toast
+    could open one directly), kept as a parameter so call sites didn't need to change; the full,
+    untruncated error message is in the email body instead — no more 120-char toast limit."""
     try:
-        win_log_path = subprocess.run(['wslpath', '-w', str(log_path)], capture_output=True, text=True, check=True).stdout.strip()
-
-        timestamp = pd.Timestamp.now(tz='UTC')
-        line1 = f'{timestamp.strftime("%Y-%m-%d %H:%M %Z")}'
-        line2 = f'TRADING CYCLE FAILED: {stage}'
-        line3 = f'{error_message[:120]} (click for log)'
-
-        ps_script = f'''
-Import-Module BurntToast
-$t1 = New-BTText -Text {_ps_quote(line1)}
-$t2 = New-BTText -Text {_ps_quote(line2)}
-$t3 = New-BTText -Text {_ps_quote(line3)}
-$binding = New-BTBinding -Children $t1, $t2, $t3
-$visual = New-BTVisual -BindingGeneric $binding
-$content = New-BTContent -Visual $visual -Launch {_ps_quote('file:///' + win_log_path)} -ActivationType Protocol
-Submit-BTNotification -Content $content
-'''
-        result = subprocess.run(
-            [POWERSHELL_EXE, '-ExecutionPolicy', 'Bypass', '-Command', ps_script],
-            capture_output=True, text=True, timeout=30,
-        )
-        if result.returncode != 0:
-            log.warning('failure popup toast failed (non-fatal): %s', result.stderr[:500])
-        else:
-            log.info('failure popup sent for stage=%s', stage)
+        subject = f'Rotation FAILED: {stage}'
+        html = f'<p><b>{subject}</b></p><p>{pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d %H:%M %Z")}</p><pre>{error_message}</pre>'
+        send_email(subject, html, log)
     except Exception:
-        log.exception('could not send failure popup (non-fatal)')
+        log.exception('could not send failure notification (non-fatal)')
 
 
 def send_no_action_popup(reason: str, log_path: Path, log) -> None:
-    """Fires a 3-line Windows toast when a cycle runs all the way through (connects to both
-    IBKR and Webull, computes a ranking) but ends up placing no orders — thin universe,
-    basket already matches target, or the idempotency guard skipped a redundant run. This is
-    deliberately a different-looking toast from send_failure_popup (line 2 reads 'NO TRADE
-    THIS CYCLE', not 'FAILED') so a quiet-but-healthy cycle doesn't read as an alarm — the
-    point is visibility into "it tried and here's why," not a false failure signal. Same
-    resilience contract as the other two popups: never raises into the caller."""
-    import subprocess
-
+    """Emails when a cycle runs all the way through (connects to both Alpaca and Webull,
+    computes a ranking) but ends up placing no orders — thin universe, basket already matches
+    target, or the idempotency guard skipped a redundant run. Deliberately a different subject
+    line from send_failure_popup ('no trade', not 'FAILED') so a quiet-but-healthy cycle doesn't
+    read as an alarm. log_path is unused, kept for call-site compatibility — see
+    send_failure_popup's docstring for why."""
     try:
-        win_log_path = subprocess.run(['wslpath', '-w', str(log_path)], capture_output=True, text=True, check=True).stdout.strip()
-
-        timestamp = pd.Timestamp.now(tz='UTC')
-        line1 = f'{timestamp.strftime("%Y-%m-%d %H:%M %Z")}'
-        line2 = 'NO TRADE THIS CYCLE'
-        line3 = f'{reason[:120]} (click for log)'
-
-        ps_script = f'''
-Import-Module BurntToast
-$t1 = New-BTText -Text {_ps_quote(line1)}
-$t2 = New-BTText -Text {_ps_quote(line2)}
-$t3 = New-BTText -Text {_ps_quote(line3)}
-$binding = New-BTBinding -Children $t1, $t2, $t3
-$visual = New-BTVisual -BindingGeneric $binding
-$content = New-BTContent -Visual $visual -Launch {_ps_quote('file:///' + win_log_path)} -ActivationType Protocol
-Submit-BTNotification -Content $content
-'''
-        result = subprocess.run(
-            [POWERSHELL_EXE, '-ExecutionPolicy', 'Bypass', '-Command', ps_script],
-            capture_output=True, text=True, timeout=30,
-        )
-        if result.returncode != 0:
-            log.warning('no-action popup toast failed (non-fatal): %s', result.stderr[:500])
-        else:
-            log.info('no-action popup sent: %s', reason)
+        subject = 'Rotation: no trade this cycle'
+        html = f'<p><b>{subject}</b></p><p>{pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d %H:%M %Z")}</p><p>{reason}</p>'
+        send_email(subject, html, log)
     except Exception:
-        log.exception('could not send no-action popup (non-fatal)')
-
-
-def _ps_quote(s: str) -> str:
-    """Single-quoted PowerShell string literal — doubling embedded single quotes is PowerShell's
-    own escaping rule, not a security workaround, so this is safe for the trusted, locally-built
-    strings this module passes through it (tickers, dollar amounts, a local file path)."""
-    return "'" + s.replace("'", "''") + "'"
+        log.exception('could not send no-action notification (non-fatal)')

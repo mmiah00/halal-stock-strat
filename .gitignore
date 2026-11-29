@@ -14,6 +14,18 @@ relative_strength_rotation/live/*trade_log.txt
 relative_strength_rotation/live/*trade_log.csv
 relative_strength_rotation/live/email_credentials.env
 relative_strength_rotation/live/webull_credentials.env
+relative_strength_rotation/live/alpaca_credentials.env
+
+# The intraday script runs on GitHub Actions (ephemeral runners — nothing on disk survives
+# between runs), so its idempotency state, trade ledger, and kill switch are committed back to
+# the repo by the workflow itself instead of staying local-only like every other script's.
+# Carved out by exact filename, not a blanket un-ignore, so this never accidentally re-includes
+# the monthly scripts' same-shaped files (relative_strength_rotation_live_state.csv, etc.) or,
+# far more importantly, the SDK debug logs blocked below.
+!relative_strength_rotation/live/relative_strength_rotation_webull_intraday_state.txt
+!relative_strength_rotation/live/KILL_SWITCH_WEBULL_INTRADAY
+!relative_strength_rotation/live/webull_intraday_trade_log.txt
+!relative_strength_rotation/live/webull_intraday_trade_log.csv
 
 # SDK debug logs leak live API tokens/account IDs in request/response dumps — never commit
 # these, anywhere in the repo (bare pattern matches at any depth, not just the repo root).
