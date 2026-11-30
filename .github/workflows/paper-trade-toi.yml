@@ -19,7 +19,9 @@ on:
     # (winter, 65 min before open). Deliberately always at-or-before the open in both regimes,
     # never after — firing early is harmless (the script's own get_clock().is_open check just
     # waits/exits), firing after the open would mean missing however many minutes were skipped.
-    - cron: '25 13 * * 1-5'
+    # 2026-11-30: minute changed 25 -> 17 (still before the open in both DST regimes) to reset a
+    # schedule trigger that never fired; off the :25/:30 busy minutes too.
+    - cron: '17 13 * * 1-5'
   workflow_dispatch: {}
 
 concurrency:

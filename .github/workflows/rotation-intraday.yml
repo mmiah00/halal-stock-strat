@@ -25,7 +25,12 @@ name: Relative Strength Rotation — Intraday (live)
 
 on:
   schedule:
-    - cron: '0,30 13-21 * * 1-5'
+    # 2026-11-30: moved off :00/:30 (GitHub's busiest, most-skipped minutes) to :37 and :52 —
+    # both land AFTER each 8:30/10:30/12:30/14:30 CT slot (CST: xx:30 UTC), inside the script's
+    # +/-25 min window, with :52 as a backup if :37 is dropped; the idempotency guard collapses
+    # any double firing into one trade. Editing this line (not just a comment) is also the
+    # reported way to reset a dormant schedule trigger, which has never fired for this workflow.
+    - cron: '37,52 13-21 * * 1-5'
   workflow_dispatch: {}  # manual "Run workflow" button in the Actions tab, for testing
 
 concurrency:
