@@ -1,0 +1,117 @@
+  :root {
+    --bg: #0b0e11;
+    --bg-elevated: #14181d;
+    --bg-card: #171c22;
+    --border: #262c34;
+    --text: #e8ecf1;
+    --text-dim: #8b95a3;
+    --text-faint: #5a6473;
+    --green: #16c784;
+    --green-dim: #0f9d68;
+    --red: #ea3943;
+    --red-dim: #c42d37;
+    --accent: #3b82f6;
+    --accent-dim: #2563eb;
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: 'Roboto Mono', monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 60px;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+
+  header.hero {
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #11151a 0%, var(--bg) 100%);
+    padding: 28px 0 24px;
+  }
+  .hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .hero-title { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 8px; }
+  .hero-desc { color: var(--text-dim); font-size: 14.5px; line-height: 1.55; max-width: 720px; margin: 0; }
+  .live-badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(22,199,132,0.12); border: 1px solid rgba(22,199,132,0.35);
+    color: var(--green); font-size: 12.5px; font-weight: 600;
+    padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+  }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(22,199,132,0.2); }
+  .generated-note { color: var(--text-faint); font-size: 12px; margin-top: 10px; }
+  .data-warning {
+    background: rgba(234,57,67,0.1); border: 1px solid rgba(234,57,67,0.35); color: var(--red);
+    font-size: 12.5px; font-weight: 600; padding: 9px 14px; border-radius: 8px; margin-top: 12px;
+  }
+
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 24px 0; }
+  @media (max-width: 900px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .card-label { font-size: 12px; color: var(--text-dim); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+  .card-value { font-size: 24px; font-weight: 700; font-family: var(--mono); letter-spacing: -0.01em; }
+  .card-sub { font-size: 12.5px; color: var(--text-dim); margin-top: 6px; line-height: 1.5; }
+  .pos { color: var(--green); } .neg { color: var(--red); }
+
+  .layout { display: grid; grid-template-columns: 1fr 320px; gap: 18px; align-items: start; }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+  .panel-title { font-size: 15px; font-weight: 700; margin: 0 0 2px; }
+  .panel-subtitle { font-size: 12.5px; color: var(--text-dim); margin: 0 0 14px; }
+
+  .chart-toggle { display: flex; gap: 6px; margin-bottom: 12px; }
+  .toggle-btn {
+    background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-dim);
+    font-family: var(--font); font-size: 12.5px; font-weight: 600; padding: 6px 13px;
+    border-radius: 7px; cursor: pointer; transition: all 0.15s;
+  }
+  .toggle-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+  .toggle-btn:hover:not(.active) { border-color: var(--text-faint); }
+
+  canvas { max-width: 100%; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--text-faint); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; padding: 8px 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg-card); }
+  td { padding: 8px 10px; border-bottom: 1px solid rgba(38,44,52,0.6); font-family: var(--mono); }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .side-buy { color: var(--green); font-weight: 600; }
+  .side-sell { color: var(--red); font-weight: 600; }
+  .badge { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .badge-success { background: rgba(22,199,132,0.14); color: var(--green); }
+  .badge-failed { background: rgba(234,57,67,0.14); color: var(--red); }
+  .table-scroll { max-height: 420px; overflow-y: auto; border-radius: 8px; }
+
+  .stat-row { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-bottom: 1px solid rgba(38,44,52,0.6); }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-label { font-size: 13px; color: var(--text-dim); }
+  .stat-value { font-family: var(--mono); font-weight: 600; font-size: 14px; }
+  .stat-note { font-size: 11px; color: var(--text-faint); margin-top: -4px; padding-bottom: 8px; }
+
+  .holding-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(38,44,52,0.6); font-size: 13px; }
+  .holding-row:last-child { border-bottom: none; }
+  .holding-ticker { font-weight: 700; }
+  .holding-detail { color: var(--text-faint); font-size: 11px; }
+  .holding-value { font-family: var(--mono); text-align: right; }
+
+  .orphan-box {
+    background: rgba(234,57,67,0.06); border: 1px solid rgba(234,57,67,0.25); border-radius: 10px;
+    padding: 12px 14px; font-size: 12.5px; color: var(--text-dim); line-height: 1.6; margin-top: 10px;
+  }
+  .orphan-box b { color: var(--text); }
+
+  details.notes { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  details.notes summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+  details.notes[open] summary { margin-bottom: 12px; }
+  .notes-body { font-size: 13px; color: var(--text-dim); line-height: 1.7; }
+  .notes-body code { background: var(--bg-elevated); padding: 1px 6px; border-radius: 4px; font-family: var(--mono); font-size: 12px; color: var(--text); }
+  .notes-body ul { padding-left: 20px; }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
