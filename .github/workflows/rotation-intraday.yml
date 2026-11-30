@@ -22,7 +22,8 @@ name: Relative Strength Rotation — Intraday (live)
 # change is a deliberate, otherwise-no-op push to the workflow file, to see whether committing a
 # change to a scheduled workflow resets GitHub's scheduling cache for it, a reported fix for
 # exactly this kind of silently-dormant cron trigger.
-"on":
+
+on:
   schedule:
     - cron: '0,30 13-21 * * 1-5'
   workflow_dispatch: {}  # manual "Run workflow" button in the Actions tab, for testing

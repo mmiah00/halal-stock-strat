@@ -12,7 +12,8 @@ name: Paper Trade — Phase 3 TOI/Reversal (Alpaca paper account)
 # opening new positions ~35 min before the close, see SESSION_CUTOFF_MINUTES_BEFORE_CLOSE) is
 # what actually ends each session cleanly, not this timeout — this timeout is a backstop for if
 # the script somehow hangs, not the primary exit path.
-"on":
+
+on:
   schedule:
     # 13:25 UTC = 9:25am ET in EDT (summer, 5 min before the 9:30am open) or 8:25am ET in EST
     # (winter, 65 min before open). Deliberately always at-or-before the open in both regimes,
