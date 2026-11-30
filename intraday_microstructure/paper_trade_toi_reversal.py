@@ -338,12 +338,17 @@ def main() -> int:
     account = trading_client.get_account()
     log.info('paper account equity=$%s, shorting_enabled=%s', account.equity, account.shorting_enabled)
 
-    # clock.timestamp is already tz-aware in US/Eastern (confirmed by direct testing against
-    # this account), so normalizing it gives today's midnight Eastern — safely before the 9:30am
-    # open. Bars don't exist before the open anyway, so being early costs nothing; being even
-    # slightly late would silently drop part of the session's history from vwap_dist's cumulative
-    # sum, which is the failure mode worth avoiding here.
-    session_open = clock.timestamp.normalize()
+    # clock.timestamp is a plain tz-aware datetime.datetime (confirmed by direct testing — NOT a
+    # pandas Timestamp, which .normalize() would need), already in US/Eastern, so wrapping it in
+    # pd.Timestamp() first and normalizing gives today's midnight Eastern — safely before the
+    # 9:30am open. Bars don't exist before the open anyway, so being early costs nothing; being
+    # even slightly late would silently drop part of the session's history from vwap_dist's
+    # cumulative sum, which is the failure mode worth avoiding here. (A real bug caught live on
+    # 2026-11-30: the first scheduled run crashed with AttributeError on this exact line because
+    # of the missing pd.Timestamp() wrap — fixed here, not caught by local testing since that
+    # testing called the feature functions directly with hand-built pd.Timestamp args, never
+    # exercising this exact clock.timestamp code path end-to-end.)
+    session_open = pd.Timestamp(clock.timestamp).normalize()
 
     have_open_positions = False
     start_wall = time_module.monotonic()
