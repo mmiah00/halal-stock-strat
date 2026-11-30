@@ -51,6 +51,38 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      # The Webull SDK keeps its login token in conf/token.txt (3 lines: token, expiry in epoch
+      # ms, status), which is gitignored and so absent on a fresh runner. Without it the SDK would
+      # request a brand-new token that may sit unverified until someone approves it by 2FA in the
+      # Webull app, and the run would die with ERROR_INIT_TOKEN. So the already-verified token
+      # file is stored whole as the WEBULL_TOKEN_FILE repo secret and written back here.
+      # When it nears expiry: re-verify locally (run any script from live/ so it refreshes
+      # conf/token.txt), then `gh secret set WEBULL_TOKEN_FILE < live/conf/token.txt`.
+      - name: Restore Webull token file
+        env:
+          WEBULL_TOKEN_FILE: ${{ secrets.WEBULL_TOKEN_FILE }}
+        run: |
+          if [ -z "$WEBULL_TOKEN_FILE" ]; then
+            echo "::error::WEBULL_TOKEN_FILE secret is not set - Webull auth will fail on a real rebalance"
+            exit 0
+          fi
+          mkdir -p conf
+          umask 077
+          printf '%s\n' "$WEBULL_TOKEN_FILE" > conf/token.txt
+          # Annotate only, never fail: outside the 4 slots the script exits before any Webull
+          # call, so failing here would just email you every 30 minutes once expired.
+          exp_ms=$(sed -n 2p conf/token.txt)
+          if [ -n "$exp_ms" ] && [ "$exp_ms" -eq "$exp_ms" ] 2>/dev/null; then
+            left_h=$(( (exp_ms / 1000 - $(date +%s)) / 3600 ))
+            if [ "$left_h" -le 0 ]; then
+              echo "::error::Webull token in WEBULL_TOKEN_FILE has EXPIRED - refresh the secret"
+            elif [ "$left_h" -le 72 ]; then
+              echo "::warning::Webull token expires in ~${left_h}h - refresh WEBULL_TOKEN_FILE soon"
+            fi
+          else
+            echo "::warning::could not parse expiry from WEBULL_TOKEN_FILE (expected line 2 = epoch ms)"
+          fi
+
       - name: Run rotation cycle
         env:
           CONFIRM_LIVE: 'YES'
