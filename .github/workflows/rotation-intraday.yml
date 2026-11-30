@@ -14,6 +14,14 @@ name: Relative Strength Rotation — Intraday (live)
 # not specific to this workflow, a platform-wide inactivity rule. Unlikely to bite here since
 # every real rebalance attempt commits state/trade-log changes back (see the last step below),
 # but worth knowing if the repo ever goes fully dormant.
+#
+# 2026-11-30: the schedule trigger did not fire even once since this workflow was first added
+# 2026-11-28 (only the manual workflow_dispatch test run showed up), despite several of its
+# scheduled times having already passed. workflow_dispatch working confirms GitHub parsed this
+# file correctly, including "on": — just the schedule entry itself was dormant. This comment
+# change is a deliberate, otherwise-no-op push to the workflow file, to see whether committing a
+# change to a scheduled workflow resets GitHub's scheduling cache for it, a reported fix for
+# exactly this kind of silently-dormant cron trigger.
 "on":
   schedule:
     - cron: '0,30 13-21 * * 1-5'
