@@ -97,7 +97,10 @@ TRADE_LOG_CSV_COLUMNS = ['timestamp', 'side', 'ticker', 'success', 'account_bala
 
 DRY_RUN = False  # flipped live 2026-10-05, after a single manually-supervised real test trade confirmed the order path works
 
-REBALANCE_INTERVAL_HOURS = 2
+# 1.5h, not 2h (the slot spacing): the schedule tolerance below is 25 min, so a rebalance that
+# ran 25 min late must still leave the next on-time slot (2h after the *nominal* time, i.e. 95 min
+# later) past this guard. Keep REBALANCE_INTERVAL_HOURS < 2h - SCHEDULE_TOLERANCE_MINUTES/60.
+REBALANCE_INTERVAL_HOURS = 1.5
 # The four intended rebalance times (America/Chicago) this is cron-scheduled for, and how far
 # outside them a firing is still trusted. Added 2026-10-16 after cron fired this script twice in
 # one day at times that don't correspond to any cron schedule under any timezone interpretation
@@ -106,8 +109,11 @@ REBALANCE_INTERVAL_HOURS = 2
 # at those times), not a bug in the crontab or this script. is_market_open_now() alone doesn't
 # catch this, since both errant firings were still within real trading hours — this is a
 # narrower, independent check on top of it.
+# Widened 10 -> 25 min on 2026-11-30 after GitHub Actions started the 16:30 UTC cron job ~10 min
+# late (16:40:10 UTC) and it was rejected by 10 seconds; GitHub scheduling jitter is routinely
+# that large, unlike the local cron this was originally sized for.
 SCHEDULED_TIMES_CT = [(8, 30), (10, 30), (12, 30), (14, 30)]
-SCHEDULE_TOLERANCE_MINUTES = 10
+SCHEDULE_TOLERANCE_MINUTES = 25
 BAR_MINUTES = 60
 LOOKBACK_BARS = 6        # ~1 trading day of hourly bars; keeps the monthly strategy's 3:1 lookback:rebalance ratio
 FETCH_LOOKBACK_DAYS = 2  # enough bars for LOOKBACK_BARS + buffer, small/fast request
@@ -210,7 +216,7 @@ def main() -> int:
     last_rebalance = read_last_rebalance_time()
     if last_rebalance is not None and (now - last_rebalance) < pd.Timedelta(hours=REBALANCE_INTERVAL_HOURS):
         age = now - last_rebalance
-        log.info('last rebalance was %s ago (< %dh) — exiting (idempotency guard)',
+        log.info('last rebalance was %s ago (< %sh) — exiting (idempotency guard)',
                   age, REBALANCE_INTERVAL_HOURS)
         send_no_action_popup(
             f'last rebalance was {age} ago, under the {REBALANCE_INTERVAL_HOURS}h idempotency '
