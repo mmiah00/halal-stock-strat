@@ -80,16 +80,19 @@ SESSION_CUTOFF_MINUTES_BEFORE_CLOSE = 35  # stop opening new positions this far 
                                            # GitHub Actions 6-hour job cap
 
 # The GitHub Actions job has ONE timeout (355 min, see the workflow file) covering setup + any
-# pre-open wait + the trading session together — not separate budgets. The workflow's cron fires
-# at a single fixed UTC time chosen to be at-or-before the open in both DST regimes, which in
-# winter (EST) means firing ~65 minutes before the 9:30am ET open; main() waits out a same-day
-# early fire rather than skipping that day's session (see its own comment). That wait eats into
-# the same 355-minute budget, so this cap is sized to leave room for the worst case (65min wait +
-# ~5min setup/margin), not the full ~355-minute session a prompt (summer) start could otherwise
-# run. Net effect: in winter, the session may end earlier than the close-minus-35min cutoff would
-# otherwise allow — a bounded, deliberate tradeoff for using GitHub Actions' free ephemeral model
-# for an experimental test, not a correctness bug. Revisit if winter coverage turns out to matter.
-MAX_SESSION_SECONDS = 280 * 60
+# pre-open wait + the trading session together — not two separate budgets. Real bug, caught live
+# 2026-12-02: the cron fired at 5:52am CT, 2h38m before the 9:30am ET open — far more than the
+# ~65min "worst case" this was originally sized for (that number assumed the cron firing was
+# only ever early by the DST-uncertainty margin, not by whatever GitHub's scheduler actually did
+# that day). main() waited out the full 2h38m, then still tried to run a trading session sized
+# as if no time had been spent waiting — total job time ran past the external 355-min timeout,
+# which killed it mid-loop (a hard cancellation, not the graceful flatten-and-exit this cap
+# exists to do). Fix: JOB_BUDGET_SECONDS is now a SINGLE deadline measured from the very top of
+# main(), before the wait — both the pre-open wait and the trading loop check against the same
+# remaining budget, so a long wait correctly eats into (and can exhaust) the time available for
+# trading, instead of the two phases each assuming a full, independent allowance.
+JOB_BUDGET_SECONDS = 340 * 60  # ~15min margin under the workflow's 355min timeout, for
+                                # checkout/install overhead and this script's own shutdown steps
 
 logging.basicConfig(
     level=logging.INFO,
@@ -305,6 +308,11 @@ def sleep_until_next_minute_boundary() -> None:
 
 
 def main() -> int:
+    job_start_wall = time_module.monotonic()  # the one deadline everything below shares — see
+                                                # JOB_BUDGET_SECONDS's comment for why this has
+                                                # to be set here, before anything else, not after
+                                                # the pre-open wait like the bug this replaced.
+
     if KILL_SWITCH_PATH.exists():
         log.warning('KILL_SWITCH_PAPER_TOI present — exiting without doing anything')
         return 0
@@ -321,15 +329,32 @@ def main() -> int:
 
     clock = trading_client.get_clock()
     if not clock.is_open:
-        # The GitHub Actions schedule fires at a single fixed UTC time chosen to be at-or-before
-        # the open in both DST regimes (see the workflow file) — in winter that's ~65 minutes
-        # early, not "today has no session." Waiting out a same-day early fire (rather than
-        # exiting, which would skip that day's session entirely) is what makes one year-round
-        # cron entry safe instead of needing manual twice-yearly maintenance.
+        # Waiting out a same-day early fire (rather than exiting, which would skip that day's
+        # session entirely) is the point — but the wait itself must respect JOB_BUDGET_SECONDS
+        # too, in small increments, so a much-earlier-than-expected firing (observed live: 5:52am
+        # CT once, 2h38m before the 9:30am open) can't silently consume the whole job budget
+        # before the trading loop even starts, nor run past it ungracefully if the GitHub
+        # scheduler fires unpredictably early again.
         wait_seconds = (clock.next_open - clock.timestamp).total_seconds()
         if wait_seconds > 0 and clock.next_open.date() == clock.timestamp.date():
+            budget_left = JOB_BUDGET_SECONDS - (time_module.monotonic() - job_start_wall)
+            if wait_seconds + 2 > budget_left:
+                log.info('market opens later today at %s (in %.0f min), but that exceeds the '
+                          'remaining job budget (%.0f min) — exiting rather than waiting past it',
+                          clock.next_open, wait_seconds / 60, budget_left / 60)
+                return 0
             log.info('market opens later today at %s — waiting %.0f minutes', clock.next_open, wait_seconds / 60)
-            time_module.sleep(wait_seconds + 2)
+            waited = 0.0
+            while waited < wait_seconds + 2:
+                if KILL_SWITCH_PATH.exists():
+                    log.warning('KILL_SWITCH_PAPER_TOI appeared during the pre-open wait — exiting')
+                    return 0
+                if time_module.monotonic() - job_start_wall > JOB_BUDGET_SECONDS:
+                    log.info('job budget exhausted during the pre-open wait — exiting')
+                    return 0
+                chunk = min(60.0, wait_seconds + 2 - waited)
+                time_module.sleep(chunk)
+                waited += chunk
             clock = trading_client.get_clock()
         if not clock.is_open:
             log.info('market is closed (next open %s) — nothing to do today', clock.next_open)
@@ -351,7 +376,6 @@ def main() -> int:
     session_open = pd.Timestamp(clock.timestamp).normalize()
 
     have_open_positions = False
-    start_wall = time_module.monotonic()
     log.info('=== session start: %s ===', clock.timestamp.isoformat())
 
     while True:
@@ -360,8 +384,8 @@ def main() -> int:
             flatten_all(trading_client)
             break
 
-        if time_module.monotonic() - start_wall > MAX_SESSION_SECONDS:
-            log.info('internal session time cap reached — flattening and exiting')
+        if time_module.monotonic() - job_start_wall > JOB_BUDGET_SECONDS:
+            log.info('job budget cap reached — flattening and exiting')
             flatten_all(trading_client)
             break
 

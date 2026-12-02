@@ -1,36 +1,41 @@
 name: Relative Strength Rotation — Intraday (live)
 
-# Fires every 30 minutes across a window wide enough to cover both US Central Time DST regimes
-# (CDT in summer is UTC-5, CST in winter is UTC-6), rather than hand-maintaining a cron schedule
-# that would otherwise need updating twice a year. The script's own is_within_scheduled_window()
-# check (relative_strength_rotation_webull_intraday.py) is the real source of truth for whether
-# a given firing is actually one of the four intended slots (8:30/10:30/12:30/14:30 CT) — it
-# rejects everything else near-instantly, before any Alpaca/Webull API call, so the "wasted"
-# firings cost a few seconds each, not meaningful compute. GitHub's own scheduling can also be
-# delayed by a few minutes under load; this cadence absorbs that too, same as it absorbed WSL
-# clock drift when this ran as a local cron job.
+# SCHEDULING HISTORY, READ BEFORE TOUCHING THE CRON LINES BELOW:
+#
+# This originally used a single wide-range cron ('0,30 13-21 * * 1-5', later '37,52 13-21 * * 1-5')
+# meant to fire every 30 minutes across a window covering both DST regimes, relying entirely on
+# the script's own is_within_scheduled_window() check (relative_strength_rotation_webull_intraday.py)
+# to filter ~18 firings/day down to the 4 real slots. In practice, across several days, that
+# schedule fired on its own only once per day, and each time at a nonsensical hour that matched
+# neither the configured range nor any real market time (e.g. 2026-12-01 10:08 UTC, 2026-12-02
+# 11:57 UTC — both before the window even starts). GitHub Actions has a documented tendency to
+# silently throttle HIGH-FREQUENCY scheduled workflows down to far fewer firings than configured;
+# ~18 firings/day is frequent enough to plausibly trigger that. Changed 2026-12-02 to 4 separate,
+# single-time cron entries instead — both a much sparser schedule (hopefully avoiding whatever
+# throttling was happening) and a literal, unambiguous match to "run at these 4 exact times"
+# rather than "run often and let the script sort it out."
+#
+# TIMEZONE MATH — America/Chicago is UTC-6 (CST) roughly early-Nov to mid-March, UTC-5 (CDT) the
+# rest of the year. The 4 lines below are CST (current regime, good through ~2027-03-08, the
+# second Sunday of March). When DST starts, shift every UTC hour below back by 1 (14:30->13:30,
+# 16:30->15:30, 18:30->17:30, 20:30->19:30) — set a reminder, this needs a manual edit, the
+# "single schedule covers both regimes via a wide window" approach was tried and didn't hold up.
+#
+# The script's own is_within_scheduled_window() + SCHEDULE_TOLERANCE_MINUTES=25 (see that file)
+# stays in place regardless, as a safety net against GitHub's ordinary (much smaller) scheduling
+# jitter — this change is about matching the intended times exactly, not removing that guard.
 #
 # GitHub auto-disables scheduled workflows after 60 days with no commits to the repo at all —
 # not specific to this workflow, a platform-wide inactivity rule. Unlikely to bite here since
 # every real rebalance attempt commits state/trade-log changes back (see the last step below),
 # but worth knowing if the repo ever goes fully dormant.
-#
-# 2026-11-30: the schedule trigger did not fire even once since this workflow was first added
-# 2026-11-28 (only the manual workflow_dispatch test run showed up), despite several of its
-# scheduled times having already passed. workflow_dispatch working confirms GitHub parsed this
-# file correctly, including "on": — just the schedule entry itself was dormant. This comment
-# change is a deliberate, otherwise-no-op push to the workflow file, to see whether committing a
-# change to a scheduled workflow resets GitHub's scheduling cache for it, a reported fix for
-# exactly this kind of silently-dormant cron trigger.
 
 on:
   schedule:
-    # 2026-11-30: moved off :00/:30 (GitHub's busiest, most-skipped minutes) to :37 and :52 —
-    # both land AFTER each 8:30/10:30/12:30/14:30 CT slot (CST: xx:30 UTC), inside the script's
-    # +/-25 min window, with :52 as a backup if :37 is dropped; the idempotency guard collapses
-    # any double firing into one trade. Editing this line (not just a comment) is also the
-    # reported way to reset a dormant schedule trigger, which has never fired for this workflow.
-    - cron: '37,52 13-21 * * 1-5'
+    - cron: '30 14 * * 1-5'  # 8:30am CT
+    - cron: '30 16 * * 1-5'  # 10:30am CT
+    - cron: '30 18 * * 1-5'  # 12:30pm CT
+    - cron: '30 20 * * 1-5'  # 2:30pm CT
   workflow_dispatch: {}  # manual "Run workflow" button in the Actions tab, for testing
 
 concurrency:
