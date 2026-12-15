@@ -59,10 +59,11 @@ score(ticker) = price[t] / price[t - lookback] - 1
   Alpaca needs only a static API key/secret pair sent as HTTP headers, no session to babysit, and
   fetches the whole 131-ticker universe in a single batched request instead of IBKR's
   one-ticker-at-a-time loop — a fetch that used to take 4-5 minutes now takes well under a
-  second. Uses the free-tier IEX feed (confirmed working; the commonly-advertised free delayed-SIP
-  feed was tested and rejected outright by this account — `invalid feed: delayed_sip`), which
-  covers ~2-3% of consolidated volume rather than the full tape — a reasonable tradeoff at hourly
-  granularity, not a concern for sub-second price precision.
+  second. Uses the SIP feed (the full consolidated tape), which the free plan serves as long as the
+  requested data is more than ~15 minutes old; every request ends 16 minutes before now. Since SIP
+  covers all 23 hours of the 23/5 schedule, only bars whose close falls in a regular NYSE session
+  are ranked — the strategy is designed and backtested on regular-session closes. (It ran on IEX,
+  ~2-3% of volume, until 2026-12-15; only the rejected `delayed_sip` value had been tried.)
 
 **Selection.** Rank all scoreable names and take the top `TOP_N` = 10, equal-weighted. If fewer
 than `MIN_UNIVERSE` = 15 names have a valid score at decision time (e.g. a data gap), the

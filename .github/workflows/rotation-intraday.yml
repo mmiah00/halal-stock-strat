@@ -1,42 +1,22 @@
 name: Relative Strength Rotation — Intraday (live)
 
-# SCHEDULING HISTORY, READ BEFORE TOUCHING THE CRON LINES BELOW:
+# TRIGGERED EXTERNALLY, not by GitHub's own scheduler. An external cron service (cron-job.org)
+# calls the workflow_dispatch REST endpoint at 8:30/10:30/12:30/14:30 America/Chicago, Mon-Fri,
+# with the timezone set on the service side, so DST is handled there.
 #
-# This originally used a single wide-range cron ('0,30 13-21 * * 1-5', later '37,52 13-21 * * 1-5')
-# meant to fire every 30 minutes across a window covering both DST regimes, relying entirely on
-# the script's own is_within_scheduled_window() check (relative_strength_rotation_webull_intraday.py)
-# to filter ~18 firings/day down to the 4 real slots. In practice, across several days, that
-# schedule fired on its own only once per day, and each time at a nonsensical hour that matched
-# neither the configured range nor any real market time (e.g. 2026-12-01 10:08 UTC, 2026-12-02
-# 11:57 UTC — both before the window even starts). GitHub Actions has a documented tendency to
-# silently throttle HIGH-FREQUENCY scheduled workflows down to far fewer firings than configured;
-# ~18 firings/day is frequent enough to plausibly trigger that. Changed 2026-12-02 to 4 separate,
-# single-time cron entries instead — both a much sparser schedule (hopefully avoiding whatever
-# throttling was happening) and a literal, unambiguous match to "run at these 4 exact times"
-# rather than "run often and let the script sort it out."
+# Why: from 2026-11-28 to 2026-12-15, GitHub's `schedule:` trigger was unusable for this.
+# It fired about once a day at random hours outside every configured window. Over 9 weekdays
+# (36 intended slots) it produced exactly one real rebalance. Wide-range cron, discrete
+# per-slot cron, unquoting `on:` and touching the file to reset the scheduler all failed.
+# workflow_dispatch has worked every time it was called. Don't add a `schedule:` block back:
+# its stray fires would just compete with the real triggers.
 #
-# TIMEZONE MATH — America/Chicago is UTC-6 (CST) roughly early-Nov to mid-March, UTC-5 (CDT) the
-# rest of the year. The 4 lines below are CST (current regime, good through ~2027-03-08, the
-# second Sunday of March). When DST starts, shift every UTC hour below back by 1 (14:30->13:30,
-# 16:30->15:30, 18:30->17:30, 20:30->19:30) — set a reminder, this needs a manual edit, the
-# "single schedule covers both regimes via a wide window" approach was tried and didn't hold up.
-#
-# The script's own is_within_scheduled_window() + SCHEDULE_TOLERANCE_MINUTES=25 (see that file)
-# stays in place regardless, as a safety net against GitHub's ordinary (much smaller) scheduling
-# jitter — this change is about matching the intended times exactly, not removing that guard.
-#
-# GitHub auto-disables scheduled workflows after 60 days with no commits to the repo at all —
-# not specific to this workflow, a platform-wide inactivity rule. Unlikely to bite here since
-# every real rebalance attempt commits state/trade-log changes back (see the last step below),
-# but worth knowing if the repo ever goes fully dormant.
+# The script's own is_within_scheduled_window() (SCHEDULE_TOLERANCE_MINUTES=25) and its
+# idempotency guard stay in place, so a late, early or duplicate trigger is a no-op rather
+# than an off-schedule trade.
 
 on:
-  schedule:
-    - cron: '30 14 * * 1-5'  # 8:30am CT
-    - cron: '30 16 * * 1-5'  # 10:30am CT
-    - cron: '30 18 * * 1-5'  # 12:30pm CT
-    - cron: '30 20 * * 1-5'  # 2:30pm CT
-  workflow_dispatch: {}  # manual "Run workflow" button in the Actions tab, for testing
+  workflow_dispatch: {}  # called by the external scheduler; also the manual "Run workflow" button
 
 concurrency:
   group: rotation-intraday

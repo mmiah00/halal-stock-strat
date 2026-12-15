@@ -4,14 +4,15 @@ persistent login session, and no 2FA: every request carries a static API key/sec
 HTTP headers, generated once from the Alpaca dashboard. No funded (or even opened) brokerage
 account is required for market-data-only access — see alpaca_credentials.env.example.
 
-Free-tier plans are commonly described (e.g. in Alpaca's own docs/blog posts) as also getting
-the full consolidated SIP tape delayed ~15 minutes, not just IEX — but confirmed by direct
-testing against this account on 2026-11-28, the `delayed_sip` feed value is rejected outright
-("invalid feed: delayed_sip"), so free-tier SIP access is either not actually available on this
-account's plan or requires a step beyond just having an API key. DEFAULT_FEED is IEX, the one
-confirmed working. IEX only sees ~2-3% of consolidated volume, which matters more for liquid
-large caps occasionally pricing a bit off from the full tape; revisit DataFeed.DELAYED_SIP if
-Alpaca's plan/docs change or a paid tier is ever added.
+DATA FEED: SIP, the full consolidated tape. The free plan serves it as long as the requested
+data is more than ~15 minutes old, so every request ends SIP_DELAY_MINUTES before now. (This
+ran on IEX until 2026-12-15 because only the `delayed_sip` feed value had been tried, and that
+one is rejected. Plain `sip` with a lagged end time works.) IEX sees only ~2-3% of volume and
+almost no extended-hours trading. A 15-minute lag doesn't matter for hourly bars.
+
+SIP also returns bars for all 23 hours of the 23/5 schedule (live since 2026-12-06), so
+fetch_recent_intraday_closes keeps only bars whose close falls in a regular NYSE session, which
+is what the strategy was designed and backtested on.
 """
 from __future__ import annotations
 
@@ -28,13 +29,16 @@ try:
 except ImportError as exc:
     raise ImportError('Install the SDK first: pip install alpaca-py') from exc
 
+try:
+    import pandas_market_calendars as mcal
+except ImportError as exc:
+    raise ImportError('Install pandas_market_calendars first: pip install pandas_market_calendars') from exc
+
 HERE = Path(__file__).resolve().parent
 CREDENTIALS_PATH = HERE / 'alpaca_credentials.env'
 
-DEFAULT_FEED = DataFeed.IEX  # see module docstring — delayed_sip is rejected on this account
-SIP_DELAY_MINUTES = 16  # originally sized for the SIP feed's ~15min embargo; harmless as a
-                         # small safety margin against an in-progress bar even on IEX, so left
-                         # in place rather than removed
+DEFAULT_FEED = DataFeed.SIP
+SIP_DELAY_MINUTES = 16  # free-plan SIP rejects requests for the most recent ~15 minutes
 
 
 # --------------------------------------------------------------------------------------
@@ -87,25 +91,41 @@ def fetch_recent_intraday_closes(client: StockHistoricalDataClient, universe: li
         raise ValueError(f'bar_minutes={bar_minutes} must be a whole number of hours (Alpaca TimeFrame granularity used here)')
 
     now = pd.Timestamp.now(tz='UTC')
+    end = now - pd.Timedelta(minutes=SIP_DELAY_MINUTES)
     request = StockBarsRequest(
         symbol_or_symbols=universe,
         timeframe=TimeFrame(bar_minutes // 60, TimeFrameUnit.Hour),
         start=now - pd.Timedelta(days=lookback_days),
-        end=now - pd.Timedelta(minutes=SIP_DELAY_MINUTES),
+        end=end,
         feed=feed,
-        limit=10_000,
+        limit=100_000,  # SIP returns ~23 bars/ticker/day; 10_000 silently truncated a 5-day window
     )
-    barset = client.get_stock_bars(request)
-
-    df = barset.df
+    df = client.get_stock_bars(request).df
     if df.empty:
         return {}
 
-    closes = {}
-    for ticker in universe:
-        if ticker not in df.index.get_level_values('symbol'):
-            continue
-        series = df.loc[ticker]['close']
-        series.index = pd.to_datetime(series.index, utc=True)
-        closes[ticker] = series
-    return closes
+    df = df.reset_index()
+    df['timestamp'] = pd.to_datetime(df['timestamp'], utc=True)
+    bar_ends = df['timestamp'] + pd.Timedelta(minutes=bar_minutes)
+    # Only bars that are complete as of `end` (data lags real time by SIP_DELAY_MINUTES, so a bar
+    # can look finished by wall clock while its last minutes aren't in the data yet), and whose
+    # close falls inside a regular session — see _closes_in_regular_session.
+    df = df[(bar_ends <= end) & _closes_in_regular_session(df['timestamp'], bar_minutes)]
+    return {ticker: g.set_index('timestamp')['close'] for ticker, g in df.groupby('symbol')}
+
+
+def _closes_in_regular_session(bar_starts: pd.Series, bar_minutes: int) -> pd.Series:
+    """True for bars whose close is a regular-session price. SIP returns bars for all 23 hours
+    of the 23/5 schedule, but this strategy was designed and backtested on regular-session
+    closes only (the IBKR fetch it replaced used useRTH=True). Bars are labeled by start time,
+    and a bar's close is the last trade before start + bar_minutes. So the 9:00 ET bar (close
+    ~10:00) is kept and the 8:00 ET one (close ~9:00, pre-market) isn't. That lines up with the
+    backtest's 7 bars/session, which closed at 10:00, 11:00, ..., 16:00. Uses the NYSE calendar,
+    so half-day closes and holidays are handled too."""
+    bar_ends = bar_starts + pd.Timedelta(minutes=bar_minutes)
+    schedule = mcal.get_calendar('NYSE').schedule(start_date=bar_starts.min().date(),
+                                                  end_date=bar_ends.max().date())
+    keep = pd.Series(False, index=bar_starts.index)
+    for _, session in schedule.iterrows():
+        keep |= (bar_ends > session['market_open']) & (bar_ends <= session['market_close'])
+    return keep

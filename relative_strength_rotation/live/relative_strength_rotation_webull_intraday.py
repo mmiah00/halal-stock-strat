@@ -116,7 +116,9 @@ SCHEDULED_TIMES_CT = [(8, 30), (10, 30), (12, 30), (14, 30)]
 SCHEDULE_TOLERANCE_MINUTES = 25
 BAR_MINUTES = 60
 LOOKBACK_BARS = 6        # ~1 trading day of hourly bars; keeps the monthly strategy's 3:1 lookback:rebalance ratio
-FETCH_LOOKBACK_DAYS = 2  # enough bars for LOOKBACK_BARS + buffer, small/fast request
+FETCH_LOOKBACK_DAYS = 5  # calendar days, not trading days: on a Monday a 2-day window is all
+                         # weekend, which left fewer than LOOKBACK_BARS regular-session bars, so
+                         # Monday cycles held instead of ranking. 5 covers a weekend + a holiday.
 
 # Same execution parameters as the monthly script — same account, same small-balance reasoning.
 INVESTABLE_FRACTION = 0.98
