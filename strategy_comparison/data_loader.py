@@ -43,17 +43,20 @@ def _alpaca_client():
     return build_data_client()
 
 
-def _fetch_alpaca_daily(tickers: list[str], start: str, end: pd.Timestamp) -> dict[str, pd.DataFrame]:
+def _fetch_alpaca_daily(tickers: list[str], start: str, end: pd.Timestamp,
+                        adjustment: str = 'split') -> dict[str, pd.DataFrame]:
     from alpaca.data.enums import Adjustment, DataFeed
     from alpaca.data.requests import StockBarsRequest
     from alpaca.data.timeframe import TimeFrame
 
     client = _alpaca_client()
     out = {}
+    # the free plan refuses SIP data from the last 15 minutes, so never ask past that
+    req_end = min(end, pd.Timestamp.now(tz='America/New_York') - pd.Timedelta(minutes=20))
     for i in range(0, len(tickers), 50):
         req = StockBarsRequest(symbol_or_symbols=tickers[i:i + 50], timeframe=TimeFrame.Day,
-                               start=pd.Timestamp(start, tz='America/New_York'), end=end,
-                               feed=DataFeed.SIP, adjustment=Adjustment.SPLIT, limit=1_000_000)
+                               start=pd.Timestamp(start, tz='America/New_York'), end=req_end,
+                               feed=DataFeed.SIP, adjustment=Adjustment(adjustment), limit=1_000_000)
         df = client.get_stock_bars(req).df
         if df.empty:
             continue
@@ -190,16 +193,63 @@ def load_vix(refresh: bool = False) -> pd.Series:
     return s
 
 
-def load_alpaca_panel(tickers: list[str], name: str, start: str = '2016-01-01', refresh: bool = False) -> dict:
-    """Daily OHLC panels for `tickers` from Alpaca only (split-adjusted SIP, history from 2016).
-    Used where the IBKR cache doesn't cover the tickers, e.g. the expanded universe."""
+# Corporate-action problems in Alpaca's history that its adjustments don't fix (found by scanning
+# the expanded universe for one-day moves above +100% / below -60% and checking each by hand).
+# 'start': the rows before this date belong to a different security (a reused ticker, a SPAC
+#          shell, a pre-spin-off parent, or bad prints), so they are dropped; the stock is scored
+#          only once it has 12 months of its own history.
+# 'scale': same company, but the share unit changed; prices before the date are multiplied by the
+#          factor (volume divided by it).
+CORPORATE_ACTION_FIXES = {
+    'SN':   {'start': '2023-07-31'},   # SharkNinja listing; earlier rows are Sanchez Energy
+    'CART': {'start': '2023-09-19'},   # Instacart IPO; earlier rows are stale quotes
+    'SAIL': {'start': '2025-02-13'},   # SailPoint re-IPO; earlier rows are the pre-2022 company / stale
+    'GRAB': {'start': '2021-12-02'},   # Grab listing; earlier rows are the SPAC (AGC)
+    'SW':   {'start': '2024-07-08'},   # Smurfit Westrock; earlier rows are WestRock / another issuer
+    'NVS':  {'start': '2019-04-09'},   # rows before the Alcon spin-off are mis-scaled (~$470, thin volume)
+    'AA':   {'start': '2016-11-01'},   # new Alcoa after the Arconic separation
+    'APTV': {'start': '2017-12-05'},   # Aptiv after the Delphi Technologies spin-off; earlier rows mis-scaled
+    'EXE':  {'start': '2021-02-10'},   # post-bankruptcy Chesapeake equity (old equity was cancelled)
+    'QXO':  {'start': '2024-07-30'},   # QXO after the recapitalization; earlier rows are SilverSun micro-cap
+    'AZN':  {'scale': ('2026-02-02', 2.0)},   # ADRs (0.5 share each) replaced by ordinary shares on NYSE
+    'SNX':  {'scale': ('2020-12-01', 0.4742)},  # Concentrix spin-off, which adjustment='all' misses
+                                                # (factor assumes a flat return on the spin day)
+}
+
+
+def clean_corporate_actions(long: pd.DataFrame) -> pd.DataFrame:
+    """Apply CORPORATE_ACTION_FIXES and drop zero-volume rows (stale quotes carried forward while a
+    ticker wasn't trading) to a long frame with columns date, ticker, open/high/low/close/volume."""
+    long = long[long['volume'] > 0].copy()
+    for t, fix in CORPORATE_ACTION_FIXES.items():
+        m = long['ticker'] == t
+        if 'start' in fix:
+            long = long[~(m & (long['date'] < pd.Timestamp(fix['start'])))]
+        if 'scale' in fix:
+            when, k = fix['scale']
+            pre = m & (long['date'] < pd.Timestamp(when))
+            long.loc[pre, ['open', 'high', 'low', 'close']] *= k
+            long.loc[pre, 'volume'] /= k
+    return long
+
+
+def load_alpaca_panel(tickers: list[str], name: str, start: str = '2016-01-01', refresh: bool = False,
+                      adjustment: str = 'split', clean: bool = True) -> dict:
+    """Daily OHLC panels for `tickers` from Alpaca only (SIP, history from 2016).
+    Used where the IBKR cache doesn't cover the tickers, e.g. the expanded universe.
+
+    adjustment: 'split' (price only, matches the IBKR cache) or 'all' (splits + dividends +
+                spin-offs, i.e. total return; spin-offs otherwise show up as fake crashes).
+    clean:      apply clean_corporate_actions (recommended; see CORPORATE_ACTION_FIXES)."""
     cache_file = CACHE / f'alpaca_{name}.parquet'
     if not cache_file.exists() or refresh:
         end_session = last_completed_session()
         end = (end_session + pd.Timedelta(days=1)).tz_localize('America/New_York')
-        bars = _fetch_alpaca_daily(sorted(set(tickers)), start, end)
+        bars = _fetch_alpaca_daily(sorted(set(tickers)), start, end, adjustment=adjustment)
         frames = [df.assign(ticker=t).reset_index() for t, df in bars.items()]
         CACHE.mkdir(parents=True, exist_ok=True)
         pd.concat(frames, ignore_index=True).to_parquet(cache_file)
     long = pd.read_parquet(cache_file)
+    if clean:
+        long = clean_corporate_actions(long)
     return {f: long.pivot(index='date', columns='ticker', values=f) for f in ['open', 'high', 'low', 'close', 'volume']}

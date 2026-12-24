@@ -1,10 +1,56 @@
 # Relative Strength Rotation
 
+> **Status (December 2026): being retired.** The 2-hour live version is scheduled to stop trading
+> after the 2026-12-31 close. The account moves to the **[50/50 momentum blend](../momentum_blend/README.md)**,
+> which keeps this strategy's ranking rule at a monthly cadence as one of its two halves.
+> [Why it's being retired](#why-its-being-retired-december-2026) is explained below.
+
 A systematic momentum/rotation strategy over a halal-screened equity universe. It ranks stocks
 by trailing return, holds an equal-weighted basket of the top performers, and periodically
 rotates out of laggards and into whatever is currently strongest. Two variants of it exist here:
 a slower **monthly** version (research-only / dry-run) and a faster **2-hour intraday** version
-that trades real money live.
+that has traded real money live since 2026-10-05 (scheduled to stop after the 2026-12-31 close).
+
+## Why it's being retired (December 2026)
+
+In December 2026 every strategy in this repo was re-tested side by side under the same rules: a
+cash account, long only, T+1 settlement, 5 bps per side, 2010–2026. The full write-up is in
+[strategy_comparison/STRATEGY_REVIEW.md](../strategy_comparison/STRATEGY_REVIEW.md). The 2-hour
+rotation came out last, and the reasons all point the same way:
+
+1. **It loses money, and the loss isn't just costs.** At 5 bps per side it returns **−20.4% a
+   year**. With zero costs it still returns −0.3% a year. It lost money in **every calendar year
+   since 2010**.
+2. **The signal points the wrong way at short horizons.** The
+   [frequency experiment](relative_strength_rotation_frequency_experiment.ipynb) found a *negative*
+   information coefficient at every rebalance horizon from 1 to 24 hours. The
+   [minute-level backtest](relative_strength_rotation_minute_backtest.ipynb) found short-term
+   reversal, not momentum, at every lookback from 5 to 120 minutes. There, every configuration lost
+   money at costs of 1 bp or more (the best breakeven was 0.68 bp).
+3. **Cash-account settlement starves it.** Each 2-hour sale leaves its proceeds unsettled until
+   the next day, and the strategy only spends settled cash (which is what keeps it free of good-faith
+   violations). So by mid-morning most of the account sits idle: **11% invested on average** in the
+   re-test. The live account showed exactly this on 2026-12-03, with 19 sells and 0 buys.
+4. **Changing the intraday speed doesn't fix it.** The best intraday strategy tested (8-hour
+   momentum + trend filter) still trailed simply holding the whole list equal-weight by 8.8% a year
+   (t = −2.6).
+
+| 2010–2026, original 129 stocks, 5 bps/side, T+1 | CAGR | Sharpe | Worst drawdown | Turnover/yr |
+|---|---|---|---|---|
+| Relative strength rotation, **2-hour (was live)** | **−20.4%** | −1.65 | −98.0% | 225× |
+| Relative strength rotation, **monthly** (same ranking rule) | 25.0% | 0.98 | −35.4% | 6.2× |
+| **[50/50 momentum blend](../momentum_blend/README.md)** (monthly rotation + vol-adjusted momentum) | 23.3% | **1.04** | **−32.9%** | 5.3× |
+| Equal-weight universe (benchmark) | 18.7% | 1.01 | −35.1% | 0.1× |
+
+**What carried over.** The ranking idea itself was fine. Run monthly (top 10 by 3-month return),
+it's one of the best strategies in the repo, and the strongest on the expanded 454-stock halal list.
+Its weaknesses are concentration (10 stocks) and bad years like 2022 (−27% on the long test). The
+blend pairs it 50/50 with volatility-adjusted momentum, which held up in 2022. The result is a
+higher Sharpe and a smaller worst drawdown than either half alone. See the
+**[momentum blend README](../momentum_blend/README.md)** for how it works, its backtest and its
+projected returns.
+
+The rest of this README documents the rotation strategy as it was built and run.
 
 ## The question
 
@@ -28,10 +74,10 @@ experiment below was built to answer directly, rather than assume.
 - This finding, not a hunch, is what motivated the pivot to microstructure-feature research in
   `../intraday_microstructure/` — see that project's README for what came out of taking the
   negative result seriously instead of re-tuning the same signal.
-- The strategy has been running with real money since **2026-10-05**, which post-dates every
-  backtest's data window — a genuine out-of-sample period, though nothing in this project yet
-  formally compares realized live performance against backtested expectations for that same
-  stretch (a natural next step, not yet done).
+- The strategy has run with real money since **2026-10-05**, a period after every backtest's
+  data window. The December 2026 re-test (above) confirmed the negative finding, and the
+  live account showed the settlement problem directly. It is being retired in favour of the
+  [50/50 momentum blend](../momentum_blend/README.md).
 
 ## How it works
 
@@ -143,6 +189,7 @@ relative_strength_rotation/
 ├── relative_strength_rotation_ibkr_backtest.ipynb    — monthly strategy backtest (2009-2026 hourly bars)
 ├── relative_strength_rotation_intraday_backtest.ipynb— single-cadence (2h) intraday backtest (1 month of minute bars)
 ├── relative_strength_rotation_frequency_experiment.ipynb — tests 5 rebalance cadences + signal-decay (IC) analysis; the negative-IC finding above
+├── relative_strength_rotation_minute_backtest.ipynb  — 1-minute cadence test with costs and T+1 settlement; no edge at any configuration
 └── live/
     ├── rotation_common.py                — shared signal/ranking/order-sizing logic (both monthly & intraday)
     ├── webull_common.py                  — Webull API integration: auth, balances/positions, order placement, Windows toast notifications
@@ -150,7 +197,7 @@ relative_strength_rotation/
     ├── relative_strength_rotation_live.py        — monthly strategy, IBKR execution (DRY_RUN only, never gone live)
     ├── relative_strength_rotation_email.py       — monthly strategy, emails suggested trades for a hypothetical $150 portfolio (no real orders, ever)
     ├── relative_strength_rotation_webull.py      — monthly strategy, Webull execution (DRY_RUN only, not currently scheduled)
-    ├── relative_strength_rotation_webull_intraday.py — ⚠ the live, real-money script — 2-hour cadence, Webull execution, Alpaca ranking data
+    ├── relative_strength_rotation_webull_intraday.py — the real-money script (2-hour cadence, Webull execution, Alpaca ranking data); scheduled to stop after 2026-12-31
     ├── rotation_dashboard_snapshot.py    — builds a JSON snapshot for the (separate, hypothetical-portfolio) website dashboard
     ├── build_dashboard.py / dashboard_template.html / dashboard.html — real-money performance dashboard for the live strategy (see below)
     ├── *_credentials.env(.example)       — Webull/email/Alpaca API credentials (the non-`.example` files are gitignored)

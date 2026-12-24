@@ -301,3 +301,44 @@ def buy_and_hold(price: pd.Series, name: str, cost=5.0, start_date=None) -> Resu
     z = pd.Series(0.0, index=p.index)
     traded = z.copy(); traded.iloc[0] = 1.0
     return Result(name, nav, traded, z + 1, z + 1, z)
+
+
+# ---------------------------------------------------------------------------------------------
+# The live candidate: 50/50 momentum blend (momentum_blend/README.md)
+# ---------------------------------------------------------------------------------------------
+def blend_targets(d: Daily, t: int, vol60: pd.DataFrame, vam_top_n: int = 26, rs_top_n: int = 10,
+                  rs_lookback: int = 3, w_vam: float = 0.5, exclude: set | None = None) -> tuple[dict, pd.Series, pd.Series]:
+    """Target weights for a rebalance on day t, plus the two score series (for reporting).
+
+    Sleeve A (w_vam of the account): volatility-adjusted momentum, 12-month return / 60-day vol, top vam_top_n.
+    Sleeve B (1 - w_vam): relative strength rotation, trailing rs_lookback-month return, top rs_top_n.
+    Each sleeve is equal weight inside itself; a stock picked by both gets both weights."""
+    exclude = exclude or set()
+    r12 = d.me_return(t, back_end=0, back_start=12)
+    vam = (r12 / vol60.iloc[t - 1].reindex(r12.index)).replace([np.inf, -np.inf], np.nan).dropna()
+    rs = d.me_return(t, back_end=0, back_start=rs_lookback)
+    vam = vam.drop([x for x in exclude if x in vam.index]).sort_values(ascending=False)
+    rs = rs.drop([x for x in exclude if x in rs.index]).sort_values(ascending=False)
+    if len(vam) < 20 or len(rs) < 15:
+        return {}, vam, rs
+    pos = {tk: i for i, tk in enumerate(d.tickers)}
+    w: dict = {}
+    for tk in vam.index[:vam_top_n]:
+        w[pos[tk]] = w.get(pos[tk], 0.0) + w_vam / vam_top_n
+    for tk in rs.index[:rs_top_n]:
+        w[pos[tk]] = w.get(pos[tk], 0.0) + (1 - w_vam) / rs_top_n
+    w = dict(sorted(w.items(), key=lambda kv: -kv[1]))      # biggest targets get cash first
+    return w, vam, rs
+
+
+def momentum_blend(d: Daily, cost=5.0, settle=1, start=0, vam_top_n=26, rs_top_n=10, rs_lookback=3,
+                   w_vam=0.5, name: str | None = None) -> Result:
+    """One account, one combined target per month: 50% volatility-adjusted momentum (top 26) +
+    50% relative strength rotation (top 10, 3-month return). Monthly, first trading day."""
+    vol60 = d.ret.rolling(60, min_periods=60).std() * np.sqrt(252)
+
+    def fn(t, prev):
+        w, _, _ = blend_targets(d, t, vol60, vam_top_n, rs_top_n, rs_lookback, w_vam)
+        return w
+    return _run_monthly(name or f'Momentum blend ({w_vam:.0%} VAM top {vam_top_n} + {1 - w_vam:.0%} RS top {rs_top_n})',
+                        d, fn, cost, settle, start)

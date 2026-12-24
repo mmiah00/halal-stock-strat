@@ -341,6 +341,24 @@ in `equities-list-additions.csv` as `Commodity ETF`:
 Adding gold to the strategies changes results by tenths of a percent. It's a diversifier (0.24
 correlation), not a booster.
 
+**Data-quality correction (found while building the blend's backtest).** The free Alpaca history for
+the expanded list had problems its split adjustment doesn't fix. Some tickers were reused: "SN" was
+Sanchez Energy before SharkNinja listed in 2023, which showed up as an +11,000% day. Others were
+SPAC shells before listing, or spin-offs that looked like crashes (CTVA, DD, HON, SNX, AA, APTV). Some
+rows were stale zero-volume quotes, and AstraZeneca's 2026 ADR-to-share switch looked like a +103% day.
+`data_loader.clean_corporate_actions()` now fixes these (on by default in `load_alpaca_panel`). Re-running
+with the fix barely moves the strategies (2017-03+, point-in-time):
+
+- blend: 32.8% → 33.1%
+- RS top 10: 39.1% → 40.0%
+- VAM top 26: 25.8% → 25.3%
+
+It mainly lowers the equal-weight benchmark, from 22.2% to 20.0%, because SN's fake jump had
+inflated it. The rankings and conclusions above stand. The momentum blend's own backtest
+([momentum_blend/README.md](../momentum_blend/README.md)) uses the cleaned data with dividends and
+spin-offs included (total return). That's why its numbers are about a point higher than the table
+above.
+
 ## Reproducing
 
 ```bash

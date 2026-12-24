@@ -51,3 +51,6 @@ strategy_comparison/data/
 
 # Private working plan for taking volatility-adjusted momentum live.
 volatility_adjusted_momentum/LIVE_SETUP_PLAN.md
+
+# Private working plan for taking the 50/50 momentum blend live (supersedes the one above).
+momentum_blend/LIVE_SETUP_PLAN.md
