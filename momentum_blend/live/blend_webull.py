@@ -446,6 +446,35 @@ def notify(subject: str, lines: list[str], table: pd.DataFrame | None = None, pu
 
 
 # ---------------------------------------------------------------------------------------------
+# Cutover reminder (LIVE_SETUP_PLAN.md Step 7): emailed on the last trading day of a month while
+# DRY_RUN is still True, so it stops by itself once cutover.py --apply has flipped DRY_RUN.
+# ---------------------------------------------------------------------------------------------
+CUTOVER_STEPS = [
+    '<b>1. Stop the 2-hour strategy</b> after its 14:30 CT run has finished (check the Actions tab):<br>'
+    '<code>touch relative_strength_rotation/live/KILL_SWITCH_WEBULL_INTRADAY</code><br>'
+    '<code>git pull --rebase</code>, then add, commit and push that file.<br>'
+    'Disable the four 2-hour jobs on cron-job.org.',
+    '<b>2. ~16:30 CT: the picks email.</b> Check each pick against your screener; veto any by adding it '
+    'to <code>momentum_blend/EXCLUDE.txt</code>.',
+    '<b>3. After ~17:00 CT:</b> <code>git pull --rebase</code>, then <code>python momentum_blend/live/cutover.py</code>. '
+    'It should say READY. Check the adopt list (only the 2-hour positions), the ignore list (your personal '
+    'holdings) and the day-1 plan.',
+    '<b>4.</b> <code>python momentum_blend/live/cutover.py --apply</code>, then commit, '
+    '<code>git pull --rebase</code> and push what it prints.',
+    '<b>Deadline:</b> pushed before Mon 8:30 CT (the 2-hour strategy\'s first slot; the blend runs at 8:45).',
+]
+
+
+def cutover_reminder(today: pd.Timestamp) -> None:
+    log.info('cutover reminder: last trading day of the month and DRY_RUN is still True')
+    notify(f'REMINDER: momentum blend cutover today ({today:%a %b %-d})',
+           ['Today is the last trading day of the month and the blend is still in dry-run mode. '
+            'To go live at the next rebalance:', '', *CUTOVER_STEPS, '',
+           'Details: momentum_blend/LIVE_SETUP_PLAN.md, Step 7. This reminder stops once DRY_RUN is False.'],
+           public_summary=['cutover reminder sent'])
+
+
+# ---------------------------------------------------------------------------------------------
 # Runs
 # ---------------------------------------------------------------------------------------------
 def rebalance(today, day_n, state, ledger, broker, commit, exclude) -> int:
@@ -553,6 +582,9 @@ def preview(today: pd.Timestamp, exclude: set[str], save: bool = True) -> int:
     lines = [f'Picks for the {reb.date()} rebalance (data through {sig.data_through.date()}).',
              'Check each against your screener; add vetoes to momentum_blend/EXCLUDE.txt (next-ranked stock takes the slot).',
              f'Vetoed this month: {sig.excluded_hits or "none"}']
+    if DRY_RUN:
+        lines = ['<b>REMINDER: the blend is still in dry-run mode. After reviewing these picks, finish the cutover '
+                 '(steps 3-4 below) before the next session.</b>', *CUTOVER_STEPS[2:], '<hr>', *lines]
     if len(sig.flags):
         lines.append('One-day moves to check (data error or real event?): ' +
                      ', '.join(f'{r.ticker} {r.date:%Y-%m-%d} {r.one_day_return:+.0%}' for r in sig.flags.itertuples()))
@@ -662,6 +694,9 @@ def main(argv=None, now: pd.Timestamp | None = None) -> int:
         log.info('%s is not an NYSE trading day', today.date()); return finish(0)
     if not args.force_date and not within(now_ct, TRADE_TIME_CT, TRADE_TOLERANCE_MIN):
         log.info('outside the %02d:%02d CT trade window; keep-alive only', *TRADE_TIME_CT); return finish(0)
+
+    if DRY_RUN and today == month_sessions(today)[-1]:
+        cutover_reminder(today)
 
     month = f'{today:%Y-%m}'
     done_this_month = state.get('month') == month and state.get('rebalance_done')

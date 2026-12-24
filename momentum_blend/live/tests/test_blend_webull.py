@@ -308,3 +308,24 @@ def test_keepalive_run_does_not_rewrite_files(env):
     live_run(at('2027-01-08'))                                        # day 5: nothing at all
     live_run(at('2027-01-08', (14, 0)))
     assert (led.read_bytes(), st.read_bytes()) == snap
+
+
+@pytest.mark.parametrize('day,dry,expect', [
+    ('2026-12-31', True, True),      # last trading day, still dry-run: remind
+    ('2026-12-30', True, False),     # not the last day
+    ('2026-12-31', False, False),    # already live: no reminder
+])
+def test_cutover_reminder(env, monkeypatch, day, dry, expect):
+    sent = []
+    monkeypatch.setattr(W, 'notify', lambda subject, *a, **k: sent.append(subject))
+    monkeypatch.setattr(W, 'DRY_RUN', dry)
+    W.main(['--confirm-live'] if not dry else [], now=at(day))
+    assert any('cutover' in s for s in sent) == expect
+
+
+def test_preview_carries_reminder_while_dry(env, monkeypatch):
+    got = {}
+    monkeypatch.setattr(W, 'notify', lambda subject, lines, *a, **k: got.update(subject=subject, lines=lines))
+    monkeypatch.setattr(W, 'DRY_RUN', True)
+    W.main(['--preview'], now=at('2026-12-31', (16, 30)))
+    assert 'preview' in got['subject'] and 'REMINDER' in got['lines'][0]
