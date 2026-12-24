@@ -56,7 +56,8 @@ volatility_adjusted_momentum/LIVE_SETUP_PLAN.md
 momentum_blend/LIVE_SETUP_PLAN.md
 # Read-only Webull account snapshots (balances and positions; private).
 momentum_blend/live/snapshots/
-# The blend's ledger (its positions and cash). Kept local until Step 6 decides how GitHub Actions
-# persists it without publishing account values in a public repo.
+# The blend's ledger, state and trade log in plaintext (account values). GitHub Actions persists
+# them only as encrypted copies in momentum_blend/live/vault/ (blend_vault.py); the key is in
+# momentum_blend/live/conf/vault.key, ignored by the conf/ rule above.
 momentum_blend/live/state/
 momentum_blend/live/*.log
