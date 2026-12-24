@@ -329,3 +329,23 @@ def test_preview_carries_reminder_while_dry(env, monkeypatch):
     monkeypatch.setattr(W, 'DRY_RUN', True)
     W.main(['--preview'], now=at('2026-12-31', (16, 30)))
     assert 'preview' in got['subject'] and 'REMINDER' in got['lines'][0]
+
+
+@pytest.mark.parametrize('when,dry,kill,expect', [
+    (('2026-12-31', (14, 34)), True, False, True),    # after the 2:30 PM CT run on the last trading day
+    (('2026-12-31', (12, 33)), True, False, False),   # an earlier run that day
+    (('2026-12-30', (14, 34)), True, False, False),   # not the last trading day
+    (('2026-12-31', (14, 34)), False, False, False),  # blend already live
+    (('2026-12-31', (14, 34)), True, True, False),    # kill switch already in
+])
+def test_stop_2h_reminder(env, monkeypatch, tmp_path, when, dry, kill, expect):
+    sent = []
+    monkeypatch.setattr(W, 'notify', lambda subject, *a, **k: sent.append(subject))
+    monkeypatch.setattr(W, 'DRY_RUN', dry)
+    ks = tmp_path / 'KILL_SWITCH_WEBULL_INTRADAY'
+    if kill:
+        ks.write_text('')
+    monkeypatch.setattr(W, 'KILL_SWITCH_2H', ks)
+    monkeypatch.setattr(W, 'Broker', lambda: pytest.fail('the reminder must never touch Webull'))
+    assert W.main(['--remind-stop-2h'], now=at(*when)) == 0
+    assert any('stop the 2-hour' in s for s in sent) == expect

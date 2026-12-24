@@ -450,19 +450,42 @@ def notify(subject: str, lines: list[str], table: pd.DataFrame | None = None, pu
 # DRY_RUN is still True, so it stops by itself once cutover.py --apply has flipped DRY_RUN.
 # ---------------------------------------------------------------------------------------------
 CUTOVER_STEPS = [
-    '<b>1. Stop the 2-hour strategy</b> after its 14:30 CT run has finished (check the Actions tab):<br>'
+    '<b>1. Stop the 2-hour strategy</b> after its 3:30 PM ET run has finished (you get a separate email then):<br>'
     '<code>touch relative_strength_rotation/live/KILL_SWITCH_WEBULL_INTRADAY</code><br>'
     '<code>git pull --rebase</code>, then add, commit and push that file.<br>'
-    'Disable the four 2-hour jobs on cron-job.org.',
-    '<b>2. ~16:30 CT: the picks email.</b> Check each pick against your screener; veto any by adding it '
+    'Disable (don\'t delete) the 2-hour job(s) on cron-job.org.',
+    '<b>2. ~5:30 PM ET: the picks email.</b> Check each pick against your screener; veto any by adding it '
     'to <code>momentum_blend/EXCLUDE.txt</code>.',
-    '<b>3. After ~17:00 CT:</b> <code>git pull --rebase</code>, then <code>python momentum_blend/live/cutover.py</code>. '
+    '<b>3. After ~6:00 PM ET:</b> <code>git pull --rebase</code>, then <code>python momentum_blend/live/cutover.py</code>. '
     'It should say READY. Check the adopt list (only the 2-hour positions), the ignore list (your personal '
     'holdings) and the day-1 plan.',
     '<b>4.</b> <code>python momentum_blend/live/cutover.py --apply</code>, then commit, '
     '<code>git pull --rebase</code> and push what it prints.',
-    '<b>Deadline:</b> pushed before Mon 8:30 CT (the 2-hour strategy\'s first slot; the blend runs at 8:45).',
+    '<b>Deadline:</b> pushed before the next session\'s 9:30 AM ET (the 2-hour strategy\'s first slot; the blend '
+    'runs at 9:45 AM ET).',
 ]
+KILL_SWITCH_2H = WEBULL_LIVE / 'KILL_SWITCH_WEBULL_INTRADAY'
+
+
+def remind_stop_2h(now_ct: pd.Timestamp) -> int:
+    """Called by the 2-hour workflow after each run. Emails once, after its last run (2:30 PM CT / 3:30 PM ET)
+    on the last trading day of the month, while the cutover is pending. Never touches Webull."""
+    today = now_ct.tz_localize(None).normalize()
+    if not DRY_RUN:
+        log.info('stop-2h reminder: the blend is live; nothing to do'); return 0
+    if KILL_SWITCH_2H.exists():
+        log.info('stop-2h reminder: kill switch already committed; nothing to do'); return 0
+    if trading_day_of_month(today) == 0 or today != month_sessions(today)[-1]:
+        log.info('stop-2h reminder: not the last trading day of the month'); return 0
+    if not within(now_ct, (14, 45), 45):                 # 2:00-3:30 PM CT: only after the 2:30 PM CT run
+        log.info('stop-2h reminder: not after the last 2-hour run of the day'); return 0
+    notify(f'REMINDER: stop the 2-hour strategy now ({today:%a %b %-d})',
+           ['The 2-hour strategy\'s last run of the day (3:30 PM ET) has just finished. Stop it now:', '',
+            CUTOVER_STEPS[0], '',
+            'Then, around 5:30 PM ET, the picks email arrives (step 2), and after ~6:00 PM ET you run cutover.py '
+            '(steps 3-4). Details: momentum_blend/LIVE_SETUP_PLAN.md, Step 7.'],
+           public_summary=['stop-2h reminder sent'])
+    return 0
 
 
 def cutover_reminder(today: pd.Timestamp) -> None:
@@ -604,6 +627,8 @@ def main(argv=None, now: pd.Timestamp | None = None) -> int:
     ap.add_argument('--offline', action='store_true', help='dry-run without any Webull call (ledger stands in for the account)')
     ap.add_argument('--no-notify', action='store_true', help='no email / job summary (local testing)')
     ap.add_argument('--ledger', help='use this ledger file instead of state/blend_ledger.json (dry-run only)')
+    ap.add_argument('--remind-stop-2h', action='store_true',
+                    help='called by the 2-hour workflow: email the stop reminder after its last run on cutover day')
     ap.add_argument('--simulate', metavar='DIR',
                     help='dry-run rehearsal with no Webull: orders fill at the reference price and are booked to '
                          'DIR/blend_ledger.json; state, trade log and picks go to DIR too. Repeat with successive '
@@ -632,6 +657,8 @@ def main(argv=None, now: pd.Timestamp | None = None) -> int:
     now_ct = now.tz_convert(TZ_CT) if now is not None else pd.Timestamp.now(tz=TZ_CT)
     today = pd.Timestamp(args.force_date) if args.force_date else now_ct.tz_localize(None).normalize()
     PRICE_SOURCE = 'close' if today < pd.Timestamp.now(tz=TZ_CT).tz_localize(None).normalize() else 'live'
+    if args.remind_stop_2h:
+        return remind_stop_2h(now_ct)
     log.info('=== blend run %s (%s)%s ===', today.date(),
              'LIVE' if live else 'SIMULATION' if args.simulate else 'DRY-RUN', ' preview' if args.preview else '')
     exclude = SIG.load_exclude()
