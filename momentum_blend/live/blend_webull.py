@@ -46,6 +46,7 @@ import sys
 import time
 import uuid
 import warnings
+from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
@@ -102,7 +103,8 @@ class _MaskMoneyFormatter(logging.Formatter):
     """For public logs: hide dollar amounts and share counts (formats a copy; the file log keeps
     the full message)."""
     PAT = [(re.compile(r'\$-?[\d,]+(\.\d+)?'), '$***'),
-           (re.compile(r'(shares?[=: ]+)-?[\d.]+'), r'\1***')]
+           (re.compile(r'(shares?[=: ]+)-?[\d.]+'), r'\1***'),
+           (re.compile(r'(?<![\d.])-?\d+\.\d{4,}(?!\d)'), '***')]      # share counts (4+ decimals); prices have 2
 
     def format(self, record):
         msg = super().format(record)
@@ -162,6 +164,10 @@ def load_state() -> dict:
         return json.loads(STATE_PATH.read_text())
     return {'month': None, 'rebalance_date': None, 'targets': {}, 'queue': {}, 'rebalance_done': False,
             'topup_dates': [], 'open_orders': [], 'last_run': None}
+
+
+def _fingerprint(d: dict, *ignore: str) -> str:
+    return json.dumps({k: v for k, v in d.items() if k not in ignore}, sort_keys=True, default=str)
 
 
 def save_state(state: dict) -> None:
@@ -419,7 +425,7 @@ def notify(subject: str, lines: list[str], table: pd.DataFrame | None = None, pu
         log.info('(notification suppressed) %s', subject)
         for line in lines:
             log.info('    %s', line)
-        if table is not None and len(table):
+        if table is not None and len(table) and os.environ.get('BLEND_PUBLIC_LOGS') != '1':
             log.info('\n%s', table.to_string(index=False, float_format=lambda x: f'{x:,.4f}'))
         return
     html = '<br>'.join(lines)
@@ -620,9 +626,12 @@ def main(argv=None, now: pd.Timestamp | None = None) -> int:
     # 2. state, ledger, open orders
     if not ledger_path.exists():
         log.error('no ledger at %s: create it at cutover with blend_ledger.py init', ledger_path)
+        notify('Blend: no ledger', ['No ledger file: create it with blend_ledger.py init, then blend_vault.py encrypt'],
+               public_summary=['no ledger file'])
         return 1
     ledger = Ledger.load(ledger_path)
     state = load_state()
+    before = (_fingerprint(asdict(ledger), 'updated'), _fingerprint(state, 'last_run'))
     ledger.settle(today)
     if args.simulate:
         broker = SimBroker(ledger, today)
@@ -634,8 +643,11 @@ def main(argv=None, now: pd.Timestamp | None = None) -> int:
             append_trade_log(sync_open_orders(broker, state, ledger, today))
 
     def finish(code: int) -> int:
-        if commit:
-            ledger.save(ledger_path); save_state(state)
+        if commit:                          # write only real changes (each write becomes a vault commit)
+            if _fingerprint(asdict(ledger), 'updated') != before[0] or not ledger_path.exists():
+                ledger.save(ledger_path)
+            if _fingerprint(state, 'last_run') != before[1] or not STATE_PATH.exists():
+                save_state(state)
         log.info('=== run complete (exit %d) ===', code)
         return code
 

@@ -227,6 +227,10 @@ def test_public_log_masking():
     out = f.format(rec)
     assert '$1,234' not in out and '0.12345' not in out and 'X' in out
     assert rec.getMessage() == 'NAV $1,234.56 buy shares=0.12345 of X'    # the record itself is untouched
+    for msg in ['fill: BUY MRNA 0.04430 shares @ 243.80', 'TEM: ledger 0.031000 shares but account holds 2.031000']:
+        out = f.format(logging.LogRecord('blend', logging.INFO, '', 0, msg, (), None))
+        assert '0.04430' not in out and '2.031000' not in out and '0.031000' not in out
+    assert '243.80' in f.format(logging.LogRecord('blend', logging.INFO, '', 0, 'BUY X 0.04430 shares @ 243.80', (), None))
 
 
 def test_webull_sdk_loggers_silenced():
@@ -291,3 +295,16 @@ def test_simulate_walks_a_month_without_webull(env, monkeypatch):
     assert (sim / 'blend_trade_log.csv').exists() and (sim / 'picks' / 'blend_picks_2027-01.csv').exists()
     assert not (env['tmp'] / 'state.json').exists()                       # the real state file is untouched
     assert Ledger.load(env['tmp'] / 'ledger.json').positions == {'OLD': 0.5}   # and so is the real ledger
+
+
+def test_keepalive_run_does_not_rewrite_files(env):
+    live_run(at('2027-01-04'))                                        # rebalance: writes ledger + state
+    led, st = env['tmp'] / 'ledger.json', env['tmp'] / 'state.json'
+    snap = (led.read_bytes(), st.read_bytes())
+    live_run(at('2027-01-04', (14, 0)))                               # keep-alive: nothing changed
+    assert (led.read_bytes(), st.read_bytes()) == snap
+    live_run(at('2027-01-07'))                                        # day 4: the Jan 4 sale has settled (a real change)
+    snap = (led.read_bytes(), st.read_bytes())
+    live_run(at('2027-01-08'))                                        # day 5: nothing at all
+    live_run(at('2027-01-08', (14, 0)))
+    assert (led.read_bytes(), st.read_bytes()) == snap

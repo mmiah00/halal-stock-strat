@@ -1,0 +1,3 @@
+# GitHub Actions deps for blend_webull.py: the intraday script's set plus cryptography (blend_vault.py).
+-r ../../relative_strength_rotation/live/requirements.txt
+cryptography==42.0.8
