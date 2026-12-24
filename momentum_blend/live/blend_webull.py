@@ -224,9 +224,12 @@ class Broker:
     def settled_cash(self) -> float:
         return float(self.balance()['settled_cash'])
 
-    def positions(self) -> dict[str, float]:
+    def raw_positions(self) -> list[dict]:
         rows = self._as_json(self.client.account_v2.get_account_position(self.account_id))
-        return {r['symbol']: float(r['quantity']) for r in (rows if isinstance(rows, list) else [])
+        return rows if isinstance(rows, list) else []
+
+    def positions(self) -> dict[str, float]:
+        return {r['symbol']: float(r['quantity']) for r in self.raw_positions()
                 if r.get('symbol') and r.get('quantity') is not None}
 
     def place(self, order: O.Order, limit_price: float) -> tuple[str, str]:
