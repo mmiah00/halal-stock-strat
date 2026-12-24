@@ -1,0 +1,455 @@
+Ticker,Name,Sector,Industry / Exposure,Source,Halal Status,funds_holding,n_funds,index_families
+A,"Agilent Technologies, Inc.",Healthcare,Diagnostics & Research,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+AA,Alcoa Corporation,Basic Materials,Aluminum,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+AAOI,"Applied Optoelectronics, Inc.",Technology,Communication Equipment,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+AAPL,Apple,Technology,Consumer technology,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+ABBV,AbbVie,Healthcare,Pharmaceuticals,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+ABT,Abbott Laboratories,Healthcare,Medical devices/diagnostics,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+ACN,Accenture plc,Technology,Information Technology Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,"SPTE,SPUS",2,1
+ADBE,Adobe,Technology,Software,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+ADI,Analog Devices,Technology,Semiconductors,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+ADM,Archer-Daniels-Midland Company,Consumer Defensive,Farm Products,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPUS,1,1
+ADSK,Autodesk,Technology,Software,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+AEIS,"Advanced Energy Industries, Inc.",Industrials,Electrical Equipment & Parts,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+AHR,"American Healthcare REIT, Inc.",Real Estate,REIT - Healthcare Facilities,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ALAB,"Astera Labs, Inc.",Technology,Semiconductors,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ALB,Albemarle Corporation,Basic Materials,Specialty Chemicals,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+ALGN,"Align Technology, Inc.",Healthcare,Medical Instruments & Supplies,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+ALLE,Allegion plc,Industrials,Security & Protection Services,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+ALNY,"Alnylam Pharmaceuticals, Inc.",Healthcare,Biotechnology,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+AMAT,Applied Materials,Technology,Semiconductor equipment,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+AMD,Advanced Micro Devices,Technology,Semiconductors,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+AMGN,Amgen,Healthcare,Biotechnology,equities-list.csv,Candidate; verify current screening,MNZL,1,1
+AMKR,"Amkor Technology, Inc.",Technology,Semiconductor Equipment & Materials,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+AMZN,Amazon,Consumer,E-commerce/cloud,equities-list.csv,Candidate; verify current screening,,0,0
+ANET,Arista Networks,Technology,Networking,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+APA,APA Corporation,Energy,Oil & Gas E&P,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+APD,Air Products,Materials,Industrial gases,equities-list.csv,Candidate; verify current screening,SPUS,1,1
+APG,APi Group Corporation,Industrials,Engineering & Construction,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+APH,Amphenol,Technology,Electronic components,equities-list.csv,Candidate; verify current screening,,0,0
+APP,AppLovin,Technology,Software/advertising,equities-list.csv,Candidate; verify current screening,MNZL,1,1
+APTV,Aptiv PLC,Consumer Cyclical,Auto Parts,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+AR,Antero Resources Corporation,Energy,Oil & Gas E&P,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ARGX,argenx SE,Healthcare,Biotechnology,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPWO,1,1
+ARM,Arm Holdings plc,Technology,Semiconductors,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPWO,1,1
+AS,"Amer Sports, Inc.",Consumer Cyclical,Leisure,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ASND,Ascendis Pharma A/S,Healthcare,Biotechnology,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ASX,ASE Technology,International Technology,Semiconductor services,equities-list.csv,Candidate; verify current screening,,0,0
+ATO,Atmos Energy Corporation,Utilities,Utilities - Regulated Gas,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+AU,AngloGold Ashanti plc,Basic Materials,Gold,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+AVGO,Broadcom,Technology,Semiconductors/infrastructure software,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+AVT,"Avnet, Inc.",Technology,Electronics & Computer Distribution,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+AVTR,"Avantor, Inc.",Healthcare,Medical Instruments & Supplies,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+AVY,Avery Dennison Corporation,Consumer Cyclical,Packaging & Containers,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+AXSM,"Axsome Therapeutics, Inc.",Healthcare,Biotechnology,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+AZN,AstraZeneca,International Healthcare,Pharmaceuticals,equities-list.csv,Candidate; verify current screening,SPWO,1,1
+AZO,AutoZone,Consumer,Auto parts retail,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+BABA,Alibaba,International Consumer/Technology,E-commerce/cloud,equities-list.csv,Candidate; verify current screening,SPWO,1,1
+BBIO,"BridgeBio Pharma, Inc.",Healthcare,Biotechnology,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+BBY,"Best Buy Co., Inc.",Consumer Cyclical,Specialty Retail,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPUS,1,1
+BDX,"Becton, Dickinson and Company",Healthcare,Medical Instruments & Supplies,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+BE,Bloom Energy Corporation,Industrials,Electrical Equipment & Parts,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+BHP,BHP,Materials,Mining,equities-list.csv,Candidate; verify current screening,SPWO,1,1
+BIIB,Biogen Inc.,Healthcare,Drug Manufacturers - General,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+BKNG,Booking Holdings Inc.,Consumer Cyclical,Travel Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPUS,1,1
+BKR,Baker Hughes Company,Energy,Oil & Gas Equipment & Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+BRKR,Bruker Corporation,Healthcare,Medical Devices,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+BROS,Dutch Bros Inc.,Consumer Cyclical,Restaurants,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+BSX,Boston Scientific,Healthcare,Medical devices,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+BTSG,"BrightSpring Health Services, Inc.",Healthcare,Health Information Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+BURL,"Burlington Stores, Inc.",Consumer Cyclical,Apparel Retail,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+BWA,BorgWarner Inc.,Consumer Cyclical,Auto Parts,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+CAH,"Cardinal Health, Inc.",Healthcare,Medical Distribution,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPUS,1,1
+CARR,Carrier Global Corporation,Industrials,Building Products & Equipment,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+CART,Maplebear Inc.,Consumer Cyclical,Internet Retail,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+CAT,Caterpillar,Industrials,Machinery,equities-list.csv,Candidate; verify current screening,,0,0
+CAVA,"CAVA Group, Inc.",Consumer Cyclical,Restaurants,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+CBRE,"CBRE Group, Inc.",Real Estate,Real Estate Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+CDE,"Coeur Mining, Inc.",Basic Materials,Gold,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+CDNS,Cadence Design Systems,Technology,EDA/software,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+CEG,Constellation Energy Corporation,Utilities,Utilities - Independent Power Producers,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPUS,1,1
+CELH,"Celsius Holdings, Inc.",Consumer Defensive,Beverages - Non-Alcoholic,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+CF,"CF Industries Holdings, Inc.",Basic Materials,Agricultural Inputs,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+CHD,"Church & Dwight Co., Inc.",Consumer Defensive,Household & Personal Products,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+CHRW,"C.H. Robinson Worldwide, Inc.",Industrials,Integrated Freight & Logistics,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+CHWY,"Chewy, Inc.",Consumer Cyclical,Internet Retail,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+CIEN,Ciena Corporation,Technology,Communication Equipment,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+CL,Colgate-Palmolive Company,Consumer Defensive,Household & Personal Products,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+CLH,"Clean Harbors, Inc.",Industrials,Waste Management,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+CMG,Chipotle Mexican Grill,Consumer,Restaurants,equities-list.csv,Candidate; verify current screening,MNZL,1,1
+CMI,Cummins Inc.,Industrials,Specialty Industrial Machinery,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+COHR,Coherent Corp.,Technology,Scientific & Technical Instruments,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+COO,"The Cooper Companies, Inc.",Healthcare,Medical Instruments & Supplies,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+COP,ConocoPhillips,Energy,Oil & gas,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+COR,"Cencora, Inc.",Healthcare,Medical Distribution,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+COST,Costco,Consumer,Retail,equities-list.csv,Candidate; verify current screening,,0,0
+CPNG,"Coupang, Inc.",Consumer Cyclical,Internet Retail,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+CPRT,"Copart, Inc.",Industrials,Specialty Business Services,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+CRDO,Credo Technology Group Holding Ltd,Technology,Semiconductors,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+CRH,CRH plc,Basic Materials,Building Materials,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+CRL,"Charles River Laboratories International, Inc.",Healthcare,Diagnostics & Research,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+CRM,Salesforce,Technology,Enterprise software,equities-list.csv,Candidate; verify current screening,"SPTE,SPUS",2,1
+CROX,"Crocs, Inc.",Consumer Cyclical,Footwear & Accessories,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+CRWD,CrowdStrike,Technology,Cybersecurity,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+CSCO,Cisco Systems,Technology,Networking,equities-list.csv,Candidate; verify current screening,"SPTE,SPUS",2,1
+CSGP,"CoStar Group, Inc.",Real Estate,Real Estate Services,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+CSL,Carlisle Companies Incorporated,Industrials,Building Products & Equipment,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+CSX,CSX,Industrials,Railroads,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+CTAS,Cintas Corporation,Industrials,Specialty Business Services,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+CTSH,Cognizant Technology Solutions Corporation,Technology,Information Technology Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,"SPTE,SPUS",2,1
+CTVA,"Corteva, Inc.",Basic Materials,Agricultural Inputs,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+CVNA,Carvana Co.,Consumer Cyclical,Auto & Truck Dealerships,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+CVX,Chevron,Energy,Oil & gas,equities-list.csv,Candidate; verify current screening,,0,0
+DAL,"Delta Air Lines, Inc.",Industrials,Airlines,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+DASH,"DoorDash, Inc.",Consumer Cyclical,Internet Retail,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPUS,1,1
+DD,"DuPont de Nemours, Inc.",Basic Materials,Specialty Chemicals,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+DDOG,Datadog,Technology,Cloud monitoring,equities-list.csv,Candidate; verify current screening,MNZL,1,1
+DE,Deere,Industrials,Agricultural machinery,equities-list.csv,Candidate; verify current screening,,0,0
+DECK,Deckers Outdoor Corporation,Consumer Cyclical,Footwear & Accessories,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+DGX,Quest Diagnostics Incorporated,Healthcare,Diagnostics & Research,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+DHI,D.R. Horton,Consumer,Homebuilding,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+DHR,Danaher,Healthcare,Life sciences,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+DINO,HF Sinclair Corporation,Energy,Oil & Gas Refining & Marketing,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+DKS,"DICK'S Sporting Goods, Inc.",Consumer Cyclical,Specialty Retail,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+DLR,"Digital Realty Trust, Inc.",Real Estate,REIT - Specialty,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+DLTR,"Dollar Tree, Inc.",Consumer Defensive,Discount Stores,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+DOCN,"DigitalOcean Holdings, Inc.",Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+DOCU,"DocuSign, Inc.",Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+DOV,Dover Corporation,Industrials,Specialty Industrial Machinery,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+DOW,Dow Inc.,Basic Materials,Chemicals,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+DPZ,Domino's Pizza,Consumer,Restaurants,equities-list.csv,Candidate; verify current screening,,0,0
+DT,"Dynatrace, Inc.",Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+DTM,"DT Midstream, Inc.",Energy,Oil & Gas Midstream,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+DUOL,"Duolingo, Inc.",Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+DVN,Devon Energy,Energy,Oil & gas,equities-list.csv,Candidate; verify current screening,MNZL,1,1
+DXCM,DexCom,Healthcare,Medical devices,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+DY,"Dycom Industries, Inc.",Industrials,Engineering & Construction,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+EBAY,eBay Inc.,Consumer Cyclical,Internet Retail,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+ECL,Ecolab,Materials,Water/chemicals,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+EFX,Equifax Inc.,Industrials,Consulting Services,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+EGP,"EastGroup Properties, Inc.",Real Estate,REIT - Industrial,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPRE",2,2
+EHC,Encompass Health Corporation,Healthcare,Medical Care Facilities,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+EL,The Estée Lauder Companies Inc.,Consumer Defensive,Household & Personal Products,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+ELAN,Elanco Animal Health Incorporated,Healthcare,Drug Manufacturers - Specialty & Generic,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ELF,"e.l.f. Beauty, Inc.",Consumer Defensive,Household & Personal Products,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ELS,"Equity LifeStyle Properties, Inc.",Real Estate,REIT - Residential,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPRE",2,2
+EME,"EMCOR Group, Inc.",Industrials,Engineering & Construction,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+EMR,Emerson Electric,Industrials,Industrial automation,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+ENTG,"Entegris, Inc.",Technology,Semiconductor Equipment & Materials,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+EOG,EOG Resources,Energy,Oil & gas,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+EPAM,"EPAM Systems, Inc.",Technology,Information Technology Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+EQIX,"Equinix, Inc.",Real Estate,REIT - Specialty,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPRE,SPUS",3,2
+ESI,Element Solutions Inc,Basic Materials,Specialty Chemicals,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ESTC,Elastic N.V.,Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ETN,Eaton,Industrials,Electrical equipment,equities-list.csv,Candidate; verify current screening,,0,0
+EW,Edwards Lifesciences,Healthcare,Medical devices,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+EXE,Expand Energy Corporation,Energy,Oil & Gas E&P,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+EXEL,"Exelixis, Inc.",Healthcare,Biotechnology,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+EXPD,"Expeditors International of Washington, Inc.",Industrials,Integrated Freight & Logistics,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+EXPE,"Expedia Group, Inc.",Consumer Cyclical,Travel Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPUS,1,1
+FANG,Diamondback Energy,Energy,Oil & gas,equities-list.csv,Candidate; verify current screening,SPUS,1,1
+FAST,Fastenal,Industrials,Industrial distribution,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+FCX,Freeport-McMoRan,Materials,Copper/mining,equities-list.csv,Candidate; verify current screening,SPUS,1,1
+FDXF,"FedEx Freight Holding Company, Inc.",Industrials,Integrated Freight & Logistics,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+FER,Ferrovial N.V.,Industrials,Engineering & Construction,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+FERG,Ferguson Enterprises Inc.,Industrials,Industrial Distribution,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+FFIV,"F5, Inc.",Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+FICO,Fair Isaac,Technology,Analytics/software,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+FIG,"Figma, Inc.",Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+FIVE,"Five Below, Inc.",Consumer Cyclical,Specialty Retail,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+FIX,"Comfort Systems USA, Inc.",Industrials,Engineering & Construction,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+FLEX,Flex Ltd.,Technology,Electronic Components,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+FLS,Flowserve Corporation,Industrials,Specialty Industrial Machinery,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+FN,Fabrinet,Technology,Electronic Components,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+FND,"Floor & Decor Holdings, Inc.",Consumer Cyclical,Home Improvement Retail,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+FORM,"FormFactor, Inc.",Technology,Semiconductor Equipment & Materials,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+FPS,"Forgent Power Solutions, Inc.",Industrials,Electrical Equipment & Parts,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+FROG,JFrog Ltd.,Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPWO,1,1
+FSLR,"First Solar, Inc.",Technology,Solar,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,"SPTE,SPUS",2,1
+FTAI,FTAI Aviation Ltd.,Industrials,Aerospace & Defense,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+FTI,TechnipFMC plc,Energy,Oil & Gas Equipment & Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+FTNT,Fortinet,Technology,Cybersecurity,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+FTV,Fortive Corporation,Technology,Scientific & Technical Instruments,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+GAP,"The Gap, Inc.",Consumer Cyclical,Apparel Retail,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+GDDY,GoDaddy Inc.,Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+GE,GE Aerospace,Industrials,Aerospace,equities-list.csv,Candidate; verify current screening,,0,0
+GEHC,GE HealthCare Technologies Inc.,Healthcare,Medical Devices,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+GEV,GE Vernova Inc.,Industrials,Specialty Industrial Machinery,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+GFI,Gold Fields Limited,Basic Materials,Gold,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPWO,1,1
+GFS,GLOBALFOUNDRIES Inc.,Technology,Semiconductors,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+GGG,Graco Inc.,Industrials,Specialty Industrial Machinery,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+GH,"Guardant Health, Inc.",Healthcare,Diagnostics & Research,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+GILD,Gilead Sciences,Healthcare,Biotechnology,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+GKOS,Glaukos Corporation,Healthcare,Medical Devices,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+GLW,Corning,Technology,Optical communications/components,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+GMED,"Globus Medical, Inc.",Healthcare,Medical Devices,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+GNRC,Generac Holdings Inc.,Industrials,Specialty Industrial Machinery,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+GOLD,Barrick Mining,Materials,Gold/mining,equities-list.csv,Candidate; verify current screening,,0,0
+GOOG,Alphabet Class C,Technology,Internet/software,equities-list.csv,Candidate; verify current screening,,0,0
+GOOGL,Alphabet Class A,Technology,Internet/software,equities-list.csv,Candidate; verify current screening,SPUS,1,1
+GPC,Genuine Parts Company,Consumer Cyclical,Auto Parts,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+GRAB,Grab Holdings,International Technology,Internet/platform,equities-list.csv,Candidate; verify current screening,,0,0
+GRMN,Garmin Ltd.,Technology,Scientific & Technical Instruments,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+GTLB,GitLab Inc.,Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+GWW,"W.W. Grainger, Inc.",Industrials,Industrial Distribution,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+HAL,Halliburton,Energy,Oilfield services,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+HAS,"Hasbro, Inc.",Consumer Cyclical,Leisure,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+HD,Home Depot,Consumer,Home improvement retail,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+HIMX,Himax Technologies,International Technology,Semiconductors,equities-list.csv,Candidate; verify current screening,,0,0
+HL,Hecla Mining Company,Basic Materials,Silver,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+HLN,Haleon plc,Healthcare,Drug Manufacturers - Specialty & Generic,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPWO,1,1
+HON,Honeywell,Industrials,Industrial technology,equities-list.csv,Candidate; verify current screening,MNZL,1,1
+HPQ,HP Inc.,Technology,Computer Hardware,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+HSIC,"Henry Schein, Inc.",Healthcare,Medical Distribution,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+HSY,The Hershey Company,Consumer Defensive,Confectioners,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+HUBB,Hubbell Incorporated,Industrials,Electrical Equipment & Parts,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+HUBS,HubSpot,Technology,CRM/software,equities-list.csv,Candidate; verify current screening,MNZL,1,1
+IBM,International Business Machines Corporation,Technology,Information Technology Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,"SPTE,SPUS",2,1
+ICLR,ICON Public Limited Company,Healthcare,Diagnostics & Research,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPWO,1,1
+IDXX,IDEXX Laboratories,Healthcare,Diagnostics,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+IEX,IDEX Corporation,Industrials,Specialty Industrial Machinery,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+IFF,International Flavors & Fragrances Inc.,Basic Materials,Specialty Chemicals,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ILMN,"Illumina, Inc.",Healthcare,Diagnostics & Research,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+INCY,Incyte Corporation,Healthcare,Biotechnology,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+INFY,Infosys Limited,Technology,Information Technology Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPWO,1,1
+INSM,Insmed Incorporated,Healthcare,Biotechnology,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+INTC,Intel,Technology,Semiconductors,equities-list.csv,Candidate; verify current screening,,0,0
+INTU,Intuit,Technology,Financial software,equities-list.csv,Candidate; verify current screening,,0,0
+IONQ,"IonQ, Inc.",Technology,Computer Hardware,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+IONS,"Ionis Pharmaceuticals, Inc.",Healthcare,Biotechnology,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+IOT,Samsara Inc.,Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+IP,International Paper Company,Consumer Cyclical,Packaging & Containers,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+IR,Ingersoll Rand Inc.,Industrials,Specialty Industrial Machinery,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+ISRG,Intuitive Surgical,Healthcare,Medical devices,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+IT,"Gartner, Inc.",Technology,Information Technology Services,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+ITW,Illinois Tool Works,Industrials,Industrial equipment,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+J,Jacobs Solutions Inc.,Industrials,Engineering & Construction,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+JBHT,"J.B. Hunt Transport Services, Inc.",Industrials,Integrated Freight & Logistics,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+JBL,Jabil Inc.,Technology,Electronic Components,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+JCI,Johnson Controls International plc,Industrials,Building Products & Equipment,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+JHX,James Hardie Industries plc,Basic Materials,Building Materials,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+JLL,Jones Lang LaSalle Incorporated,Real Estate,Real Estate Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+JNJ,Johnson & Johnson,Healthcare,Medical/pharmaceutical,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+KEYS,"Keysight Technologies, Inc.",Technology,Scientific & Technical Instruments,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+KHC,The Kraft Heinz Company,Consumer Defensive,Packaged Foods,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+KLAC,KLA,Technology,Semiconductor equipment,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+KMB,Kimberly-Clark Corporation,Consumer Defensive,Household & Personal Products,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+KNX,Knight-Swift Transportation Holdings Inc.,Industrials,Trucking,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+LEN,Lennar,Consumer,Homebuilding,equities-list.csv,Candidate; verify current screening,MNZL,1,1
+LH,Labcorp Holdings Inc.,Healthcare,Diagnostics & Research,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+LII,Lennox International Inc.,Industrials,Building Products & Equipment,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+LIN,Linde,Materials,Industrial gases,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+LITE,Lumentum Holdings Inc.,Technology,Communication Equipment,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+LLY,Eli Lilly,Healthcare,Pharmaceuticals,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+LOW,Lowe's,Consumer,Home improvement retail,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+LRCX,Lam Research,Technology,Semiconductor equipment,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+LSCC,Lattice Semiconductor Corporation,Technology,Semiconductors,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+LTH,"Life Time Group Holdings, Inc.",Consumer Cyclical,Leisure,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+LULU,lululemon athletica inc.,Consumer Cyclical,Apparel Retail,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+LUV,Southwest Airlines Co.,Industrials,Airlines,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+LYFT,"Lyft, Inc.",Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+M,"Macy's, Inc.",Consumer Cyclical,Department Stores,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+MANH,"Manhattan Associates, Inc.",Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+MAR,"Marriott International, Inc.",Consumer Cyclical,Lodging,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+MAS,Masco Corporation,Industrials,Building Products & Equipment,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+MCHP,Microchip Technology,Technology,Semiconductors,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+MCK,McKesson Corporation,Healthcare,Medical Distribution,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+MDB,"MongoDB, Inc.",Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+MDGL,"Madrigal Pharmaceuticals, Inc.",Healthcare,Biotechnology,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+MDLN,Medline Inc.,Healthcare,Medical Instruments & Supplies,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+MDLZ,"Mondelez International, Inc.",Consumer Defensive,Confectioners,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+MDT,Medtronic,Healthcare,Medical devices,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+MEDP,"Medpace Holdings, Inc.",Healthcare,Diagnostics & Research,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+META,Meta Platforms,Technology,Internet/social media,equities-list.csv,Candidate; verify current screening,,0,0
+MHK,"Mohawk Industries, Inc.",Consumer Cyclical,"Furnishings, Fixtures & Appliances",equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+MKC,"McCormick & Company, Incorporated",Consumer Defensive,Packaged Foods,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+MKSI,MKS Inc.,Technology,Scientific & Technical Instruments,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+MMM,3M Company,Industrials,Conglomerates,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPUS,1,1
+MNST,Monster Beverage Corporation,Consumer Defensive,Beverages - Non-Alcoholic,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+MOD,"Modexus Solutions, Inc.",Industrials,Building Products & Equipment,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+MOS,The Mosaic Company,Basic Materials,Agricultural Inputs,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+MPC,Marathon Petroleum,Energy,Refining,equities-list.csv,Candidate; verify current screening,MNZL,1,1
+MPWR,Monolithic Power Systems,Technology,Semiconductors,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+MRK,Merck,Healthcare,Pharmaceuticals,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+MRNA,"Moderna, Inc.",Healthcare,Biotechnology,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+MRVL,Marvell Technology,Technology,Semiconductors/networking,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+MSFT,Microsoft,Technology,Software/cloud,equities-list.csv,Candidate; verify current screening,"SPTE,SPUS",2,1
+MTD,Mettler-Toledo International Inc.,Healthcare,Diagnostics & Research,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+MTSI,"MACOM Technology Solutions Holdings, Inc.",Technology,Semiconductors,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+MTZ,"MasTec, Inc.",Industrials,Engineering & Construction,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+MU,Micron Technology,Technology,Semiconductors/memory,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+NBIX,"Neurocrine Biosciences, Inc.",Healthcare,Drug Manufacturers - Specialty & Generic,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+NDSN,Nordson Corporation,Industrials,Specialty Industrial Machinery,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+NEM,Newmont,Materials,Gold/mining,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+NKE,"NIKE, Inc.",Consumer Cyclical,Footwear & Accessories,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+NOK,Nokia Oyj,Technology,Communication Equipment,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,"SPTE,SPWO",2,1
+NOW,ServiceNow,Technology,Enterprise software,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+NSC,Norfolk Southern Corporation,Industrials,Railroads,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+NTAP,"NetApp, Inc.",Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+NTNX,"Nutanix, Inc.",Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+NTRA,"Natera, Inc.",Healthcare,Diagnostics & Research,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+NTSK,"Netskope, Inc.",Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+NUE,Nucor,Materials,Steel,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+NVDA,NVIDIA,Technology,Semiconductors/AI,equities-list.csv,Candidate; verify current screening,"SPTE,SPUS",2,1
+NVO,Novo Nordisk A/S,Healthcare,Drug Manufacturers - General,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPWO,1,1
+NVR,NVR,Consumer,Homebuilding,equities-list.csv,Candidate; verify current screening,MNZL,1,1
+NVS,Novartis,International Healthcare,Pharmaceuticals,equities-list.csv,Candidate; verify current screening,SPWO,1,1
+NVT,nVent Electric plc,Industrials,Electrical Equipment & Parts,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+NXPI,NXP Semiconductors,Technology,Semiconductors,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+NXT,Nextpower Inc.,Technology,Solar,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ODFL,"Old Dominion Freight Line, Inc.",Industrials,Trucking,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+OKTA,"Okta, Inc.",Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+OLLI,"Ollie's Bargain Outlet Holdings, Inc.",Consumer Defensive,Discount Stores,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ON,ON Semiconductor,Technology,Semiconductors,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+ONC,BeOne Medicines AG,Healthcare,Biotechnology,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPWO,1,1
+ONON,On Holding AG,Consumer Cyclical,Footwear & Accessories,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ONTO,Onto Innovation Inc.,Technology,Semiconductor Equipment & Materials,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ORCL,Oracle,Technology,Software/cloud,equities-list.csv,Candidate; verify current screening,"SPTE,SPUS",2,1
+ORLY,O'Reilly Automotive,Consumer,Auto parts retail,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+OTIS,Otis Worldwide Corporation,Industrials,Specialty Industrial Machinery,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+OVV,Ovintiv Inc.,Energy,Oil & Gas E&P,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+OXY,Occidental Petroleum,Energy,Oil & gas,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+P,"Everpure, Inc.",Technology,Computer Hardware,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+PANW,Palo Alto Networks,Technology,Cybersecurity,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+PATH,"UiPath, Inc.",Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+PAYC,"Paycom Software, Inc.",Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+PCAR,Paccar,Industrials,Trucks,equities-list.csv,Candidate; verify current screening,MNZL,1,1
+PCOR,"Procore Technologies, Inc.",Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+PDD,PDD Holdings,International Consumer/Technology,E-commerce,equities-list.csv,Candidate; verify current screening,,0,0
+PEN,"Penumbra, Inc.",Healthcare,Medical Devices,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+PEP,"PepsiCo, Inc.",Consumer Defensive,Beverages - Non-Alcoholic,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+PFE,Pfizer,Healthcare,Pharmaceuticals,equities-list.csv,Candidate; verify current screening,MNZL,1,1
+PG,The Procter & Gamble Company,Consumer Defensive,Household & Personal Products,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+PH,Parker-Hannifin,Industrials,Industrial equipment,equities-list.csv,Candidate; verify current screening,,0,0
+PHM,PulteGroup,Consumer,Homebuilding,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+PINS,"Pinterest, Inc.",Communication Services,Internet Content & Information,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+PKG,Packaging Corporation of America,Consumer Cyclical,Packaging & Containers,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+PLD,"Prologis, Inc.",Real Estate,REIT - Industrial,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+PNR,Pentair plc,Industrials,Specialty Industrial Machinery,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+PODD,Insulet Corporation,Healthcare,Medical Devices,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+POOL,Pool Corporation,Industrials,Industrial Distribution,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+POWL,"Powell Industries, Inc.",Industrials,Electrical Equipment & Parts,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+PPG,"PPG Industries, Inc.",Basic Materials,Specialty Chemicals,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+PSX,Phillips 66,Energy,Refining,equities-list.csv,Candidate; verify current screening,MNZL,1,1
+PTC,PTC Inc.,Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+PWR,"Quanta Services, Inc.",Industrials,Engineering & Construction,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+Q,"Qnity Electronics, Inc.",Technology,Semiconductor Equipment & Materials,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+QCOM,Qualcomm,Technology,Semiconductors,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+QGEN,Qiagen N.V.,Healthcare,Diagnostics & Research,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+QXO,"QXO, Inc.",Industrials,Industrial Distribution,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+RBA,"RB Global, Inc.",Industrials,Specialty Business Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+RBLX,Roblox Corporation,Communication Services,Electronic Gaming & Multimedia,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+RBRK,"Rubrik, Inc.",Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+RDDT,"Reddit, Inc.",Communication Services,Internet Content & Information,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+REGN,Regeneron Pharmaceuticals,Healthcare,Biotechnology,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+RGEN,Repligen Corporation,Healthcare,Medical Instruments & Supplies,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+RIO,Rio Tinto,Materials,Mining,equities-list.csv,Candidate; verify current screening,SPWO,1,1
+RIVN,"Rivian Automotive, Inc.",Consumer Cyclical,Auto Manufacturers,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+RL,Ralph Lauren Corporation,Consumer Cyclical,Apparel Manufacturing,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+RMBS,Rambus Inc.,Technology,Semiconductors,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+RMD,ResMed Inc.,Healthcare,Medical Instruments & Supplies,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+RNG,"RingCentral, Inc.",Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ROK,Rockwell Automation,Industrials,Automation,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+ROL,"Rollins, Inc.",Consumer Cyclical,Personal Services,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+ROP,Roper Technologies,Technology,Software/industrial technology,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+ROST,Ross Stores,Consumer,Retail,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+RPM,RPM International Inc.,Basic Materials,Specialty Chemicals,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+RRC,Range Resources Corporation,Energy,Oil & Gas E&P,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+RRX,Regal Rexnord Corporation,Industrials,Specialty Industrial Machinery,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+RS,"Reliance, Inc.",Basic Materials,Steel,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+RSG,Republic Services,Industrials,Waste management,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+RVTY,"Revvity, Inc.",Healthcare,Diagnostics & Research,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+S,"SentinelOne, Inc.",Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+SAIA,"Saia, Inc.",Industrials,Trucking,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+SAIL,"SailPoint, Inc.",Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+SANM,Sanmina Corporation,Technology,Electronic Components,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+SAP,SAP,International Technology,Enterprise software,equities-list.csv,Candidate; verify current screening,"SPTE,SPWO",2,1
+SCCO,Southern Copper Corporation,Basic Materials,Copper,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPWO",2,2
+SHOP,Shopify Inc.,Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+SHW,Sherwin-Williams,Materials,Chemicals/coatings,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+SIMO,Silicon Motion Technology Corporation,Technology,Semiconductors,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPWO,1,1
+SITM,SiTime Corporation,Technology,Semiconductors,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+SLB,SLB,Energy,Oilfield services,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+SMCI,"Super Micro Computer, Inc.",Technology,Computer Hardware,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+SMTC,Semtech Corporation,Technology,Semiconductors,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+SN,"SharkNinja, Inc.",Consumer Cyclical,"Furnishings, Fixtures & Appliances",equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+SNA,Snap-on Incorporated,Industrials,Tools & Accessories,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+SNDK,Sandisk Corporation,Technology,Computer Hardware,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+SNOW,Snowflake Inc.,Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+SNPS,Synopsys,Technology,EDA/software,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+SNX,TD SYNNEX Corporation,Technology,Electronics & Computer Distribution,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+SNY,Sanofi,International Healthcare,Pharmaceuticals,equities-list.csv,Candidate; verify current screening,SPWO,1,1
+SOLS,"Solstice Advanced Materials, Inc.",Basic Materials,Specialty Chemicals,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+SRE,Sempra,Utilities,Utilities - Diversified,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+STE,STERIS plc,Healthcare,Medical Devices,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+STLD,Steel Dynamics,Materials,Steel,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+STRL,"Sterling Infrastructure, Inc.",Industrials,Engineering & Construction,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+STX,Seagate Technology Holdings plc,Technology,Computer Hardware,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,"SPTE,SPUS",2,1
+SUI,"Sun Communities, Inc.",Real Estate,REIT - Residential,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPRE",2,2
+SUNB,"Sunbelt Rentals Holdings, Inc.",Industrials,Rental & Leasing Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+SW,Smurfit Westrock Plc,Consumer Cyclical,Packaging & Containers,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+SWK,"Stanley Black & Decker, Inc.",Industrials,Tools & Accessories,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+SWKS,"Skyworks Solutions, Inc.",Technology,Semiconductors,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,"SPTE,SPUS",2,1
+SYK,Stryker,Healthcare,Medical devices,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+TEAM,Atlassian Corporation,Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+TEL,TE Connectivity plc,Technology,Electronic Components,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,"SPTE,SPUS",2,1
+TEM,"Tempus AI, Inc.",Healthcare,Health Information Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+TER,"Teradyne, Inc.",Technology,Semiconductor Equipment & Materials,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+TFX,Teleflex Incorporated,Healthcare,Medical Instruments & Supplies,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+TGT,Target,Consumer,Retail,equities-list.csv,Candidate; verify current screening,SPUS,1,1
+TJX,TJX Companies,Consumer,Retail,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+TMO,Thermo Fisher Scientific,Healthcare,Life sciences,equities-list.csv,Candidate; verify current screening,SPUS,1,1
+TOL,"Toll Brothers, Inc.",Consumer Cyclical,Residential Construction,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+TPL,Texas Pacific Land Corporation,Energy,Oil & Gas E&P,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,SPUS,1,1
+TPR,"Tapestry, Inc.",Consumer Cyclical,Luxury Goods,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+TRMB,Trimble Inc.,Technology,Scientific & Technical Instruments,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+TSCO,Tractor Supply Company,Consumer Cyclical,Specialty Retail,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+TSLA,"Tesla, Inc.",Consumer Cyclical,Auto Manufacturers,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+TSM,Taiwan Semiconductor Manufacturing,International Technology,Semiconductors,equities-list.csv,Candidate; verify current screening,"SPTE,SPWO",2,1
+TT,Trane Technologies plc,Industrials,Building Products & Equipment,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+TTD,"The Trade Desk, Inc.",Communication Services,Advertising Agencies,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+TWLO,Twilio Inc.,Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+TWST,Twist Bioscience Corporation,Healthcare,Biotechnology,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+TXN,Texas Instruments,Technology,Semiconductors,equities-list.csv,Candidate; verify current screening,"MNZL,SPTE,SPUS",3,2
+TYL,"Tyler Technologies, Inc.",Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+UAL,"United Airlines Holdings, Inc.",Industrials,Airlines,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+UBER,"Uber Technologies, Inc.",Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+UL,Unilever,International Consumer,Consumer goods,equities-list.csv,Candidate; verify current screening,SPWO,1,1
+ULTA,"Ulta Beauty, Inc.",Consumer Cyclical,Specialty Retail,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+UMC,United Microelectronics,International Technology,Semiconductors,equities-list.csv,Candidate; verify current screening,"SPTE,SPWO",2,1
+UNP,Union Pacific,Industrials,Railroads,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+UPS,"United Parcel Service, Inc.",Industrials,Integrated Freight & Logistics,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+URI,United Rentals,Industrials,Equipment rental,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+UTHR,United Therapeutics Corporation,Healthcare,Drug Manufacturers - Specialty & Generic,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+VALE,Vale,Materials,Mining,equities-list.csv,Candidate; verify current screening,,0,0
+VIAV,Viavi Solutions Inc.,Technology,Communication Equipment,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+VICR,Vicor Corporation,Technology,Electronic Components,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+VIK,Viking Holdings Ltd,Consumer Cyclical,Travel Services,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+VLO,Valero Energy,Energy,Refining,equities-list.csv,Candidate; verify current screening,,0,0
+VLTO,Veralto Corporation,Industrials,Pollution & Treatment Controls,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+VMC,Vulcan Materials Company,Basic Materials,Building Materials,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+VRSN,"VeriSign, Inc.",Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+VRT,Vertiv Holdings Co,Industrials,Electrical Equipment & Parts,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+VRTX,Vertex Pharmaceuticals,Healthcare,Biotechnology,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+W,Wayfair Inc.,Consumer Cyclical,Internet Retail,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+WAB,Westinghouse Air Brake Technologies Corporation,Industrials,Railroads,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+WAT,Waters Corporation,Healthcare,Diagnostics & Research,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+WCC,"WESCO International, Inc.",Industrials,Industrial Distribution,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+WCN,"Waste Connections, Inc.",Industrials,Waste Management,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+WDAY,"Workday, Inc.",Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+WDC,Western Digital Corporation,Technology,Computer Hardware,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+WELL,Welltower Inc.,Real Estate,REIT - Healthcare Facilities,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPRE,SPUS",3,2
+WING,Wingstop Inc.,Consumer Cyclical,Restaurants,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+WM,Waste Management,Industrials,Waste management,equities-list.csv,Candidate; verify current screening,"MNZL,SPUS",2,2
+WSM,"Williams-Sonoma, Inc.",Consumer Cyclical,Specialty Retail,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+WSO,"Watsco, Inc.",Industrials,Industrial Distribution,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+WST,"West Pharmaceutical Services, Inc.",Healthcare,Medical Instruments & Supplies,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+WY,Weyerhaeuser Company,Real Estate,REIT - Specialty,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPRE,SPUS",3,2
+XOM,Exxon Mobil,Energy,Oil & gas,equities-list.csv,Candidate; verify current screening,SPUS,1,1
+XPO,"XPO, Inc.",Industrials,Trucking,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+XYL,Xylem Inc.,Industrials,Specialty Industrial Machinery,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPUS",2,2
+YUM,Yum! Brands,Consumer,Restaurants,equities-list.csv,Candidate; verify current screening,,0,0
+ZBH,Zimmer Biomet,Healthcare,Medical devices,equities-list.csv,Candidate; verify current screening,MNZL,1,1
+ZBRA,Zebra Technologies Corporation,Technology,Communication Equipment,equities-list-additions.csv,Candidate; screened by 2 independent index providers; verify current screening,"MNZL,SPTE,SPUS",3,2
+ZM,"Zoom Communications, Inc.",Technology,Software - Application,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1
+ZS,"Zscaler, Inc.",Technology,Software - Infrastructure,equities-list-additions.csv,Candidate; screened by 1 index provider; verify current screening,MNZL,1,1

@@ -54,3 +54,9 @@ volatility_adjusted_momentum/LIVE_SETUP_PLAN.md
 
 # Private working plan for taking the 50/50 momentum blend live (supersedes the one above).
 momentum_blend/LIVE_SETUP_PLAN.md
+# Read-only Webull account snapshots (balances and positions; private).
+momentum_blend/live/snapshots/
+# The blend's ledger (its positions and cash). Kept local until Step 6 decides how GitHub Actions
+# persists it without publishing account values in a public repo.
+momentum_blend/live/state/
+momentum_blend/live/*.log

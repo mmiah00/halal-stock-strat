@@ -1,0 +1,6 @@
+# Halal veto list for the 50/50 momentum blend.
+# One ticker per line; anything after '#' is a comment. A ticker listed here is never bought,
+# and its target weight stays in cash. Existing positions in it are sold at the next rebalance.
+# Review against your screener each month after the preview email (LIVE_SETUP_PLAN.md, Step 7).
+
+PLTR   # removed from every list at the user's request (2026-12-24)
