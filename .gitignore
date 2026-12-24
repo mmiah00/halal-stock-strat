@@ -48,3 +48,6 @@ relative_strength_rotation/data/minute_sip/
 # Stitched daily/hourly panels for strategy_comparison/ (~26 MB). Rebuilt by
 # strategy_comparison/data_loader.py from data/ plus Alpaca (needs alpaca credentials).
 strategy_comparison/data/
+
+# Private working plan for taking volatility-adjusted momentum live.
+volatility_adjusted_momentum/LIVE_SETUP_PLAN.md

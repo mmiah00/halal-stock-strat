@@ -267,6 +267,80 @@ proceeds on rebalance day (see above) matters most here.
 The notebook's last section lists what each strategy would buy at the next rebalance. The monthly
 rankings use month-end closes, so the list is provisional until the Dec 31 close.
 
+## Follow-up: VIX and a bigger halal list (volatility-adjusted momentum)
+
+Details and code: [vix_and_universe.ipynb](vix_and_universe.ipynb).
+
+**VIX doesn't improve the strategy.** I tested eleven rules: eight that hold part of the account in
+cash when VIX is high or rising, and three that change the stock-picking formula depending on VIX.
+- **The cash rules (2010 to now):** every one lowered CAGR, by 2.7–6.8 points a year
+  (t = −2.0 to −3.2), and none raised the Sharpe ratio (1.00–1.04 vs 1.04). They did cut the worst
+  drawdown, from −35% to between −19% and −26%.
+- **Why they fail:** halal cash earns nothing, and VIX spikes arrive after the selloff has started,
+  so the rules sell low and buy back late.
+- **The selection rules:** none helped beyond noise.
+- **Today's falling VIX (15.7):** every rule says "100% invested", which the strategy already is.
+
+If smaller drawdowns matter more than maximum return, scaling exposure by 20/VIX daily gives
+−22% worst drawdown instead of −35%, the same Sharpe, and about 3.8 points a year less CAGR.
+
+**A bigger list helps, if the basket stays concentrated.** `equities-list-additions.csv` adds 325
+halal-screened, Webull-tradable stocks (about 454 in total). On Alpaca data from 2017-03:
+
+| Universe / basket | CAGR | Sharpe | Max DD | Last 3m |
+|---|---|---|---|---|
+| Original 129, top 20% (~26 names) | 21.6% | 0.95 | −35% | −12.1% |
+| Expanded, top 20% (~80 names) | 23.4% | 1.00 | −35% | −11.7% |
+| Expanded, top 26 | 30.3% | 1.06 | −42% | −18.8% |
+| Expanded, top 15 | 33.5% | 1.06 | −45% | −24.4% |
+| Equal-weight expanded list | 22.2% | 1.02 | −36% | −1.3% |
+
+"Top 20%" stops making sense on a bigger list, because it turns the strategy into an index fund. A
+fixed basket of about 20–26 names keeps the character of the strategy. None of these differences is
+statistically significant, and the test window is a single growth-heavy market.
+
+## Follow-up 2: all strategies on the expanded list, and commodities
+
+Details: [expanded_universe_comparison.ipynb](expanded_universe_comparison.ipynb). Every daily-horizon
+strategy was re-run on the original 129 stocks and on the expanded ~453 (2017-03 to now, Alpaca data).
+
+**Bias found and corrected.** The additions were chosen by today's trading volume, which quietly
+favors companies that grew because their stock went up. Without a fix, concentrated momentum looked
+spectacular on the expanded list (~47% a year). The fair version only lets a stock be bought once its
+trailing dollar volume was already ≥ $100M *at that time*. That cut momentum + trend to ~30% and 12-1
+momentum to ~23%. Survivorship (collapsed companies missing from today's list) is still not corrected.
+
+**On the fair expanded list, the ranking changes:**
+
+| 2017-03 to now | CAGR | Sharpe | Max DD | 2022 | Last 12m | t vs EW |
+|---|---|---|---|---|---|---|
+| Relative strength rotation, monthly (top 10, 3m) | 39.5% | 1.11 | −40% | −16% | +62% | 2.0 |
+| 50/50 blend of the two above/below | 33.2% | 1.1 | −40% | −4% | +41% | — |
+| Volatility-adjusted momentum (top 26) | 25.8% | 0.95 | −43% | +9% | +19% | 0.7 |
+| Momentum + trend filter (top 15) | 30.1% | 0.89 | −54% | | | 1.2 |
+| Equal-weight expanded list | 22.2% | 1.02 | −36% | −16% | +20% | — |
+
+- **Monthly rotation is the strongest strategy on the fair expanded list,** and it's robust: Sharpe
+  1.0–1.17 across 3–12 month lookbacks and 5–20 stock baskets, in both halves of the window, with
+  gains spread across many names.
+- **Volatility-adjusted momentum is no longer the top performer there,** but it remains the steadier one
+  in bad markets (+9% in 2022). On the long 2010+ original-list test, the two tie on Sharpe.
+- **A 50/50 blend has the best risk-adjusted record on both tests:** Sharpe ≈ 1.1 on each; on the long
+  test it also has the smallest worst drawdown (−33%).
+
+**Commodities.** The list now includes commodity *producers* (24 on the current list plus 31 additions:
+gold and silver miners, copper, aluminum, lithium, fertilizer, steel, energy). Commodity *funds* are
+in `equities-list-additions.csv` as `Commodity ETF`:
+- **Gold:** GLD (Shariah certification by Amanie Advisors, 2017; check it's current), plus GLDM, IAU,
+  SGOL and AAAU, which hold allocated physical gold. Under AAOIFI Shariah Standard No. 57, an ETF whose
+  assets are entirely gold takes the ruling of gold.
+- **Silver:** SLV and SIVR are marked *debated*.
+- **Excluded:** futures-based commodity funds (USO, DBC and similar) are generally impermissible.
+- **No halal commodity index fund** is listed in the US.
+
+Adding gold to the strategies changes results by tenths of a percent. It's a diversifier (0.24
+correlation), not a booster.
+
 ## Reproducing
 
 ```bash

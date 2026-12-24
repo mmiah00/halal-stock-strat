@@ -169,3 +169,37 @@ def load_hourly_close(refresh: bool = False) -> pd.DataFrame:
     hourly.index = hourly.index.tz_convert('UTC')
     hourly.to_parquet(cache_file)
     return hourly
+
+
+# ---------------------------------------------------------------------------------------------
+# VIX and Alpaca-only panels (vix_and_universe.ipynb)
+# ---------------------------------------------------------------------------------------------
+def load_vix(refresh: bool = False) -> pd.Series:
+    """CBOE VIX daily close from FRED (series VIXCLS, free, no key). Index = session date."""
+    cache_file = CACHE / 'vix.parquet'
+    if cache_file.exists() and not refresh:
+        return pd.read_parquet(cache_file)['vix']
+    import io
+    import urllib.request
+    url = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS'
+    raw = urllib.request.urlopen(url, timeout=60).read().decode()
+    df = pd.read_csv(io.StringIO(raw), parse_dates=['observation_date'], na_values='.')
+    s = df.set_index('observation_date')['VIXCLS'].dropna().rename('vix')
+    CACHE.mkdir(parents=True, exist_ok=True)
+    s.to_frame().to_parquet(cache_file)
+    return s
+
+
+def load_alpaca_panel(tickers: list[str], name: str, start: str = '2016-01-01', refresh: bool = False) -> dict:
+    """Daily OHLC panels for `tickers` from Alpaca only (split-adjusted SIP, history from 2016).
+    Used where the IBKR cache doesn't cover the tickers, e.g. the expanded universe."""
+    cache_file = CACHE / f'alpaca_{name}.parquet'
+    if not cache_file.exists() or refresh:
+        end_session = last_completed_session()
+        end = (end_session + pd.Timedelta(days=1)).tz_localize('America/New_York')
+        bars = _fetch_alpaca_daily(sorted(set(tickers)), start, end)
+        frames = [df.assign(ticker=t).reset_index() for t, df in bars.items()]
+        CACHE.mkdir(parents=True, exist_ok=True)
+        pd.concat(frames, ignore_index=True).to_parquet(cache_file)
+    long = pd.read_parquet(cache_file)
+    return {f: long.pivot(index='date', columns='ticker', values=f) for f in ['open', 'high', 'low', 'close', 'volume']}

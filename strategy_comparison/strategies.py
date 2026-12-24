@@ -19,8 +19,16 @@ from engine import Result, run_event_driven, run_target_weights
 class Daily:
     """Daily panels plus the derived series the strategies share."""
 
-    def __init__(self, panels: dict):
+    def __init__(self, panels: dict, min_dollar_volume: float | None = None):
         self.O, self.H, self.L, self.C = (panels[k] for k in ['open', 'high', 'low', 'close'])
+        # Point-in-time eligibility: a stock can only be *selected* by the monthly strategies on a
+        # day when its trailing 60-day median dollar volume was at least `min_dollar_volume`. This
+        # stops a universe chosen on today's liquidity from buying companies back when they were
+        # small (a look-ahead bias). Held positions are still marked and sold normally.
+        self.eligible = None
+        if min_dollar_volume is not None and 'volume' in panels:
+            dv = (panels['close'] * panels['volume']).rolling(60, min_periods=40).median()
+            self.eligible = (dv >= min_dollar_volume).shift(1, fill_value=False)
         self.dates = self.C.index
         self.tickers = list(self.C.columns)
         self.Cf = self.C.ffill(limit=5)
@@ -46,7 +54,11 @@ class Daily:
         if j - back_start < 0:
             return pd.Series(dtype=float)
         a, b = self.ME.iloc[j - back_start], self.ME.iloc[j - back_end]
-        return (b / a - 1).dropna()
+        out = (b / a - 1).dropna()
+        if self.eligible is not None:
+            ok = self.eligible.iloc[t].reindex(out.index).fillna(False).astype(bool)
+            out = out[ok]
+        return out
 
 
 def _ordered_weights(names: list[str], tickers: list[str], weight: float) -> dict:
@@ -69,19 +81,22 @@ def equal_weight_universe(d: Daily, cost=5.0, settle=1, start=0) -> Result:
     return _run_monthly('Equal-weight universe (monthly)', d, fn, cost, settle, start)
 
 
-def momentum_12_1(d: Daily, cost=5.0, settle=1, start=0) -> Result:
+def momentum_12_1(d: Daily, cost=5.0, settle=1, start=0, top_n: int | None = None,
+                  hold_n: int | None = None, name: str | None = None) -> Result:
     """momentum_strategy_ibkr_backtest.ipynb: rank by 12-1 momentum, buy the top 20%, keep holding
-    while in the top 30%, equal weight, monthly."""
+    while in the top 30%, equal weight, monthly. top_n/hold_n replace the percentages with fixed
+    counts (for size-matched comparisons on a larger universe)."""
     def fn(t, prev):
         score = d.me_return(t, back_end=1, back_start=13).sort_values(ascending=False)
         if len(score) < 20:
             return {}
-        n_buy, n_hold = int(np.ceil(len(score) * 0.20)), int(np.ceil(len(score) * 0.30))
+        n_buy = top_n or int(np.ceil(len(score) * 0.20))
+        n_hold = hold_n or int(np.ceil(len(score) * 0.30))
         held = {d.tickers[k] for k in prev}
         keep = [n for n in score.index[:n_hold] if n in held]
         names = list(dict.fromkeys(list(score.index[:n_buy]) + keep))
         return _ordered_weights(names, d.tickers, 1 / len(names))
-    return _run_monthly('12-1 momentum (top 20%/hold 30%)', d, fn, cost, settle, start)
+    return _run_monthly(name or '12-1 momentum (top 20%/hold 30%)', d, fn, cost, settle, start)
 
 
 def momentum_trend_filter(d: Daily, cost=5.0, settle=1, start=0, short_pct=0.30, top_n=15) -> Result:
@@ -98,20 +113,45 @@ def momentum_trend_filter(d: Daily, cost=5.0, settle=1, start=0, short_pct=0.30,
     return _run_monthly(f'Momentum + 200d trend filter (top {top_n})', d, fn, cost, settle, start)
 
 
-def vol_adjusted_momentum(d: Daily, cost=5.0, settle=1, start=0, top_pct=0.20, vol_days=60) -> Result:
+def vol_adjusted_momentum(d: Daily, cost=5.0, settle=1, start=0, top_pct=0.20, vol_days=60,
+                          top_n: int | None = None, exposure: np.ndarray | None = None,
+                          daily_overlay: bool = False, vol_power: np.ndarray | None = None,
+                          name: str | None = None) -> Result:
     """volatility_adjusted_momentum_ibkr_backtest.ipynb: score = 12-month return / 60-day realized
-    vol, buy the top 20% equal weight, full monthly reset."""
+    vol, buy the top 20% equal weight, full monthly reset.
+
+    Extensions (vix_and_universe.ipynb):
+      top_n          hold a fixed number of names instead of a percentage of the universe.
+      exposure[t]    fraction of NAV to invest at day t (0..1, known before t's open); the rest stays
+                     in cash. Never above 1: no leverage.
+      daily_overlay  re-apply `exposure` every day (default: only at the monthly rebalance).
+      vol_power[t]   score = return / vol**p at a rebalance on day t (default p = 1). p = 0 is raw
+                     12-month momentum; p = 2 penalizes volatile names harder.
+    """
     vol60 = d.ret.rolling(vol_days, min_periods=vol_days).std() * np.sqrt(252)
+    picks: dict = {}
 
     def fn(t, prev):
-        r12 = d.me_return(t, back_end=0, back_start=12)
-        v = vol60.iloc[t - 1].reindex(r12.index)
-        score = (r12 / v).replace([np.inf, -np.inf], np.nan).dropna().sort_values(ascending=False)
-        if len(score) < 20:
-            return {}
-        names = list(score.index[:int(np.ceil(len(score) * top_pct))])
-        return _ordered_weights(names, d.tickers, 1 / len(names))
-    return _run_monthly(f'Volatility-adjusted momentum (top {top_pct:.0%})', d, fn, cost, settle, start)
+        e = 1.0 if exposure is None else float(np.clip(exposure[t], 0.0, 1.0))
+        if d.first_of_month[t] or not picks:
+            r12 = d.me_return(t, back_end=0, back_start=12)
+            v = vol60.iloc[t - 1].reindex(r12.index)
+            p = 1.0 if vol_power is None else float(vol_power[t])
+            score = (r12 / v ** p).replace([np.inf, -np.inf], np.nan).dropna().sort_values(ascending=False)
+            if len(score) < 20:
+                return {}
+            n = top_n if top_n else int(np.ceil(len(score) * top_pct))
+            picks.clear()
+            picks.update(_ordered_weights(list(score.index[:n]), d.tickers, 1 / n))
+            picks['_e'] = None
+        if picks.get('_e') == e and not d.first_of_month[t]:
+            return None                         # nothing changed since the last call
+        picks['_e'] = e
+        return {k: w * e for k, w in picks.items() if k != '_e'}
+
+    label = name or f'Volatility-adjusted momentum (top {top_n if top_n else f"{top_pct:.0%}"})'
+    rebalance = np.ones(len(d.dates), bool) if daily_overlay else d.first_of_month
+    return run_target_weights(label, d.Of, d.Cf, d.session, rebalance, fn, cost, settle, start=start)
 
 
 def rs_rotation_monthly(d: Daily, cost=5.0, settle=1, start=0, lookback=3, top_n=10) -> Result:
