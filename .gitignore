@@ -40,3 +40,11 @@ intraday_microstructure/*.log.*
 
 conf/
 relative_strength_rotation/live/trade_popups/
+
+# 1-minute SIP bar cache for relative_strength_rotation_minute_backtest.ipynb. Large, and the
+# notebook's first cell re-fetches any missing days from Alpaca.
+relative_strength_rotation/data/minute_sip/
+
+# Stitched daily/hourly panels for strategy_comparison/ (~26 MB). Rebuilt by
+# strategy_comparison/data_loader.py from data/ plus Alpaca (needs alpaca credentials).
+strategy_comparison/data/
