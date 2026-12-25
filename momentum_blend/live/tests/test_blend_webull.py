@@ -270,6 +270,8 @@ def test_open_order_filled_later_is_booked_once(env):
     bought = {tk: sh for side, tk, sh, _ in b.placed if side == 'BUY'}
     assert 'OLD' not in led.positions
     assert all(led.positions[tk] == pytest.approx(sh) for tk, sh in bought.items())
+    spent = sum(sh * PRICES[tk] for tk, sh in bought.items())
+    assert led.cash == pytest.approx(150.0 + 0.5 * 100.0 - spent)   # the late SELL's proceeds were credited
     assert W.load_state()['open_orders'] == []
     live_run(at('2027-01-04', (15, 0)))            # syncing again changes nothing
     assert all(Ledger.load(env['tmp'] / 'ledger.json').positions[tk] == pytest.approx(sh) for tk, sh in bought.items())
@@ -349,3 +351,103 @@ def test_stop_2h_reminder(env, monkeypatch, tmp_path, when, dry, kill, expect):
     monkeypatch.setattr(W, 'Broker', lambda: pytest.fail('the reminder must never touch Webull'))
     assert W.main(['--remind-stop-2h'], now=at(*when)) == 0
     assert any('stop the 2-hour' in s for s in sent) == expect
+
+
+def test_interrupted_rebalance_resumes_without_double_orders(env):
+    b = FakeBroker(settled=100.0)
+    env['broker']['obj'] = b
+    real_place = b.place
+    calls = {'n': 0}
+
+    def dying_place(order, limit):                  # the run is cancelled while placing its 5th order
+        calls['n'] += 1
+        if calls['n'] == 5:
+            raise KeyboardInterrupt
+        return real_place(order, limit)
+    b.place = dying_place
+    with pytest.raises(KeyboardInterrupt):
+        live_run(at('2027-01-04'))
+    st = W.load_state()
+    assert len(st['open_orders']) == 4 and st['rebalance_started'] == '2027-01' and not st.get('rebalance_done')
+
+    b.place = real_place                            # re-run (e.g. re-triggered by hand)
+    assert live_run(at('2027-01-04', (8, 55))) == 0
+    tickers = [(side, tk) for side, tk, *_ in b.placed]
+    assert len(tickers) == len(set(tickers))        # nothing placed twice
+    led = Ledger.load(env['tmp'] / 'ledger.json')
+    assert 'OLD' not in led.positions and led.settled_cash('2027-01-04') >= -1e-6
+    for side, tk, sh, _ in b.placed:
+        if side == 'BUY':
+            assert led.positions[tk] == pytest.approx(sh)   # every fill booked exactly once
+    assert W.load_state()['rebalance_done']
+
+
+def test_expired_buy_goes_back_in_the_queue(env):
+    b = FakeBroker(settled=100.0)
+    env['broker']['obj'] = b
+    real_place = b.place
+
+    def place_aaa_never_fills(order, limit):
+        coid, st = real_place(order, limit)
+        if order.ticker == 'AAA':
+            b.orders[coid] = {'status': 'WORKING', 'filled_qty': 0.0, 'filled_price': 0.0, 'fees': 0.0}
+            b.pos['AAA'] -= order.shares
+            b.settled += order.shares * order.ref_price
+        return coid, st
+    b.place = place_aaa_never_fills
+    live_run(at('2027-01-04'))
+    assert 'AAA' not in W.load_state()['queue']           # AAA was ordered on day 1, so not queued
+    for o in b.orders.values():                           # the DAY order expired at the close
+        if o['status'] == 'WORKING':
+            o['status'] = 'EXPIRED'
+    b.place = real_place
+    b.settled += 50.0
+    live_run(at('2027-01-05'))                            # day 2: sync re-queues AAA, top-up buys it
+    day2 = [tk for side, tk, *_ in b.placed if side == 'BUY']
+    assert day2.count('AAA') == 2                         # day-1 attempt + day-2 retry
+    assert Ledger.load(env['tmp'] / 'ledger.json').positions.get('AAA', 0) > 0
+
+
+class CheckBroker(FakeBroker):
+    """FakeBroker plus the fields blend_check reads."""
+    def balance(self):
+        led = Ledger.load(W.LEDGER_PATH)
+        nav = led.nav(PRICES) + 2.0 * PRICES['TEM']              # + the personal TEM shares
+        return {'settled_cash': self.settled, 'cash_balance': led.cash, 'net_liquidation_value': nav}
+
+    def raw_positions(self):
+        return [{'symbol': t, 'quantity': q, 'last_price': PRICES.get(t, 10.0)} for t, q in self.pos.items()]
+
+
+def test_blend_check_after_a_live_day(env, monkeypatch, capsys):
+    import blend_check as BC
+    b = CheckBroker(settled=100.0)
+    env['broker']['obj'] = b
+    live_run(at('2027-01-04'))
+    monkeypatch.setattr(BC, 'LEDGER_PATH', W.LEDGER_PATH)
+    assert BC.main(['--no-decrypt', '--date', '2027-01-04']) == 0
+    assert 'OK:' in capsys.readouterr().out
+
+    first_buy = next(c for c, o in b.orders.items() if b.placed[int(c[2:])][0] == 'BUY')
+    b.orders[first_buy]['filled_qty'] += 0.01                     # Webull says more filled than the ledger booked
+    assert BC.main(['--no-decrypt', '--date', '2027-01-04']) == 1
+    assert 'ledger booked' in capsys.readouterr().out
+
+
+def test_partial_fills_book_incremental_price_and_fee(env):
+    from blend_ledger import Ledger as L
+    led = L(cash=100.0)
+    state = {'open_orders': [{'client_order_id': 'x', 'ticker': 'AAA', 'side': 'BUY', 'shares': 2.0,
+                              'placed': '2027-01-04', 'applied_qty': 0.0}], 'targets': {'AAA': 0.1}}
+
+    class B:
+        f = {'status': 'PARTIALLY_FILLED', 'filled_qty': 1.0, 'filled_price': 10.0, 'fees': 0.02}
+        def order_fill(self, coid):
+            return dict(self.f)
+    b = B()
+    W.sync_open_orders(b, state, led, pd.Timestamp('2027-01-04'))
+    b.f = {'status': 'FILLED', 'filled_qty': 2.0, 'filled_price': 11.0, 'fees': 0.03}   # 2nd share at 12.00
+    W.sync_open_orders(b, state, led, pd.Timestamp('2027-01-04'))
+    assert led.positions['AAA'] == pytest.approx(2.0)
+    assert led.cash == pytest.approx(100.0 - 22.0 - 0.03)            # total cost 10 + 12, fee once
+    assert state['open_orders'] == []

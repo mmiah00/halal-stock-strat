@@ -90,8 +90,8 @@ MAX_QUOTE_DEVIATION = 0.15           # drop a live quote more than 15% away from
 MAX_QUOTE_SPREAD = 0.03              # use the bid/ask midpoint only if the spread is under 3%
 TOKEN_WARN_DAYS = 3
 FINAL_STATUSES = {'FILLED', 'CANCELLED', 'CANCELED', 'REJECTED', 'FAILED', 'EXPIRED'}
-TRADE_LOG_COLUMNS = ['timestamp', 'mode', 'side', 'ticker', 'shares', 'ref_price', 'limit_price', 'status',
-                     'filled_qty', 'filled_price', 'client_order_id', 'reason']
+TRADE_LOG_COLUMNS = ['timestamp', 'date', 'mode', 'side', 'ticker', 'shares', 'ref_price', 'limit_price', 'status',
+                     'filled_qty', 'filled_price', 'fee', 'client_order_id', 'reason']
 
 log = logging.getLogger('blend')
 
@@ -377,30 +377,50 @@ def sync_open_orders(broker: Broker, state: dict, ledger: Ledger, today: pd.Time
             continue
         new_qty = f['filled_qty'] - oo.get('applied_qty', 0.0)
         if new_qty > 1e-9:
+            # Webull reports cumulative quantity, AVERAGE price and cumulative fee for the whole order, so a
+            # second partial fill is booked at its own incremental price and fee.
+            value = f['filled_qty'] * f['filled_price']
+            price = (value - oo.get('applied_value', 0.0)) / new_qty
+            if not price > 0:
+                price = f['filled_price']
+            fee = max(f['fees'] - oo.get('applied_fee', 0.0), 0.0)
             if oo['side'] == 'BUY':
-                ledger.apply_buy(oo['ticker'], new_qty, f['filled_price'], f['fees'])
+                ledger.apply_buy(oo['ticker'], new_qty, price, fee)
             else:
-                ledger.apply_sell(oo['ticker'], new_qty, f['filled_price'], today, f['fees'])
-            oo['applied_qty'] = f['filled_qty']
-            log.info('fill: %s %s %.5f shares @ %.2f (%s)', oo['side'], oo['ticker'], new_qty, f['filled_price'], f['status'])
-            rows.append({'timestamp': pd.Timestamp.now(tz='UTC').isoformat(), 'mode': 'fill', 'side': oo['side'],
+                ledger.apply_sell(oo['ticker'], new_qty, price, today, fee)
+            oo.update(applied_qty=f['filled_qty'], applied_fee=f['fees'], applied_value=value)
+            log.info('fill: %s %s %.5f shares @ %.2f (%s)', oo['side'], oo['ticker'], new_qty, price, f['status'])
+            rows.append({'timestamp': pd.Timestamp.now(tz='UTC').isoformat(), 'date': str(today.date()), 'mode': 'fill', 'side': oo['side'],
                          'ticker': oo['ticker'], 'status': f['status'], 'filled_qty': round(new_qty, 6),
-                         'filled_price': f['filled_price'], 'client_order_id': oo['client_order_id']})
+                         'filled_price': round(price, 6), 'fee': round(fee, 6), 'client_order_id': oo['client_order_id']})
         age = len(SIG.nyse_sessions(pd.Timestamp(oo['placed']), today)) - 1
         if f['status'] not in FINAL_STATUSES and age < 2:
             keep.append(oo)
-        elif f['status'] not in FINAL_STATUSES:
+            continue
+        if f['status'] not in FINAL_STATUSES:
             log.warning('order %s %s still %s after %d sessions; no longer tracked', oo['side'], oo['ticker'], f['status'], age)
+        short = oo.get('shares', 0.0) - f['filled_qty']
+        if short > 1e-6:
+            if oo['side'] == 'BUY' and oo['ticker'] in state.get('targets', {}):
+                state.setdefault('queue', {})[oo['ticker']] = state['targets'][oo['ticker']]
+                log.warning('BUY %s ended %s with %.5f of %.5f shares filled; back in the queue for the top-up days',
+                            oo['ticker'], f['status'], f['filled_qty'], oo.get('shares', 0.0))
+            elif oo['side'] == 'SELL':
+                log.warning('SELL %s ended %s with %.5f of %.5f shares filled; the rest stays until next month '
+                            '(sell it in the app and the ledger will follow)', oo['ticker'], f['status'], f['filled_qty'], oo.get('shares', 0.0))
     state['open_orders'] = keep
     return rows
 
 
 def execute(orders: list[O.Order], broker: Broker | None, commit: bool, mode: str, state: dict,
-            today: pd.Timestamp) -> list[dict]:
+            today: pd.Timestamp, persist=None) -> list[dict]:
+    """Places the orders. With `persist`, state + ledger are written right after each placed order, so a
+    cancelled or crashed run leaves a record of every order it sent (the next run syncs them and won't
+    place them again)."""
     rows = []
     for o in orders:
         limit = buy_limit_price(o.ref_price) if o.side == 'BUY' else sell_limit_price(o.ref_price)
-        row = {'timestamp': pd.Timestamp.now(tz='UTC').isoformat(), 'mode': mode, 'side': o.side, 'ticker': o.ticker,
+        row = {'timestamp': pd.Timestamp.now(tz='UTC').isoformat(), 'date': str(today.date()), 'mode': mode, 'side': o.side, 'ticker': o.ticker,
                'shares': o.shares, 'ref_price': round(o.ref_price, 4), 'limit_price': limit, 'reason': o.reason}
         if not commit:
             row['status'] = 'DRY_RUN'
@@ -411,7 +431,9 @@ def execute(orders: list[O.Order], broker: Broker | None, commit: bool, mode: st
             log.info('%s %s shares=%.5f limit=%.2f ($%.2f) -> %s', o.side, o.ticker, o.shares, limit, o.notional, status)
             if status == 'SUBMITTED':
                 state['open_orders'].append({'client_order_id': coid, 'ticker': o.ticker, 'side': o.side,
-                                             'placed': str(today.date()), 'applied_qty': 0.0})
+                                             'shares': o.shares, 'placed': str(today.date()), 'applied_qty': 0.0})
+                if persist:
+                    persist()
             time.sleep(ORDER_PACING_SECONDS)
         rows.append(row)
     return rows
@@ -500,7 +522,7 @@ def cutover_reminder(today: pd.Timestamp) -> None:
 # ---------------------------------------------------------------------------------------------
 # Runs
 # ---------------------------------------------------------------------------------------------
-def rebalance(today, day_n, state, ledger, broker, commit, exclude) -> int:
+def rebalance(today, day_n, state, ledger, broker, commit, exclude, persist=None) -> int:
     month_first = month_sessions(today)[0]
     sig = SIG.run(month_first, exclude)
     if not sig.ok:
@@ -526,20 +548,29 @@ def rebalance(today, day_n, state, ledger, broker, commit, exclude) -> int:
     acct_settled = broker.settled_cash() if broker else ledger.settled_cash(today)
     budget = min(ledger.settled_cash(today), acct_settled)
     plan = O.plan_rebalance(targets, ledger.positions, prices, ledger.cash, budget)
+    pending = {oo['ticker'] for oo in state.get('open_orders', [])}
+    if pending:                                # orders from an interrupted run still working: don't double up
+        log.warning('open orders from an earlier run, not traded again now: %s', sorted(pending))
+        plan.sells = [o for o in plan.sells if o.ticker not in pending]
+        plan.buys = [o for o in plan.buys if o.ticker not in pending]
+    if commit:                                 # recorded before any order, so every per-order save carries it
+        if state.get('rebalance_started') == f'{month_first:%Y-%m}':
+            log.warning('resuming an interrupted %s rebalance (fills so far are already booked)', f'{month_first:%Y-%m}')
+        state.update(rebalance_started=f'{month_first:%Y-%m}', month=f'{month_first:%Y-%m}',
+                     rebalance_date=str(month_first.date()), targets=targets.round(8).to_dict(), queue=dict(plan.queue))
     log.info('NAV $%.2f; ledger settled $%.2f, account settled $%.2f -> buy budget $%.2f',
              plan.nav, ledger.settled_cash(today), acct_settled, plan.budget)
     for s in plan.skipped:
         log.info('  %s', s)
 
-    rows = execute(plan.sells, broker, commit, 'rebalance', state, today)
-    rows += execute(plan.buys, broker, commit, 'rebalance', state, today)
+    rows = execute(plan.sells, broker, commit, 'rebalance', state, today, persist)
+    rows += execute(plan.buys, broker, commit, 'rebalance', state, today, persist)
     if commit and state['open_orders']:
         time.sleep(FILL_WAIT_SECONDS)
         rows += sync_open_orders(broker, state, ledger, today)
 
     if commit:
-        state.update(month=f'{month_first:%Y-%m}', rebalance_date=str(month_first.date()), rebalance_done=True,
-                     targets=targets.round(8).to_dict(), queue=plan.queue, topup_dates=[])
+        state.update(rebalance_done=True, topup_dates=[])     # queue: set above, plus any unfilled buys re-queued by the sync
         if day_n > 1:
             state['topup_dates'] = [str(d.date()) for d in month_sessions(today)[1:day_n]]   # late rebalance uses up those days
     if commit:
@@ -553,7 +584,7 @@ def rebalance(today, day_n, state, ledger, broker, commit, exclude) -> int:
     return 0
 
 
-def topup(today, state, ledger, broker, commit) -> int:
+def topup(today, state, ledger, broker, commit, persist=None) -> int:
     targets = pd.Series(state['targets'], dtype=float)
     queue = state.get('queue', {})
     if not queue:
@@ -574,12 +605,13 @@ def topup(today, state, ledger, broker, commit) -> int:
     log.info('top-up: NAV $%.2f; buy budget $%.2f; %d buys', plan.nav, plan.budget, len(plan.buys))
     for s in plan.skipped:
         log.info('  %s', s)
-    rows = execute(plan.buys, broker, commit, 'topup', state, today)
+    if commit:
+        state['queue'] = dict(plan.queue)      # before the orders: the sync below may add unfilled buys back
+    rows = execute(plan.buys, broker, commit, 'topup', state, today, persist)
     if commit and state['open_orders']:
         time.sleep(FILL_WAIT_SECONDS)
         rows += sync_open_orders(broker, state, ledger, today)
     if commit:
-        state['queue'] = plan.queue
         state['topup_dates'].append(str(today.date()))
         append_trade_log(rows)
     notify(f'Blend: {"top-up" if commit else "DRY-RUN top-up"} {today.date()}',
@@ -698,11 +730,15 @@ def main(argv=None, now: pd.Timestamp | None = None) -> int:
     if args.simulate:
         broker = SimBroker(ledger, today)
     if broker:
+        if commit:                          # book late fills FIRST: a sell that filled after the last run must
+            append_trade_log(sync_open_orders(broker, state, ledger, today))   # credit its cash before reconcile
         msgs = ledger.reconcile(broker.positions())
         for m in msgs:
             log.warning('reconcile: %s', m)
+
+    def persist() -> None:                  # called after every placed order (see execute)
         if commit:
-            append_trade_log(sync_open_orders(broker, state, ledger, today))
+            ledger.save(ledger_path); save_state(state)
 
     def finish(code: int) -> int:
         if commit:                          # write only real changes (each write becomes a vault commit)
@@ -730,9 +766,9 @@ def main(argv=None, now: pd.Timestamp | None = None) -> int:
     if not done_this_month and day_n <= max(TOPUP_DAYS):
         if day_n > 1:
             log.warning('day-1 rebalance missing for %s; rebalancing late (trading day %d)', month, day_n)
-        return finish(rebalance(today, day_n, state, ledger, broker, commit, exclude))
+        return finish(rebalance(today, day_n, state, ledger, broker, commit, exclude, persist))
     if done_this_month and day_n in TOPUP_DAYS and str(today.date()) not in state.get('topup_dates', []):
-        return finish(topup(today, state, ledger, broker, commit))
+        return finish(topup(today, state, ledger, broker, commit, persist))
     log.info('nothing to do today (trading day %d of %s)', day_n, month)
     return finish(0)
 

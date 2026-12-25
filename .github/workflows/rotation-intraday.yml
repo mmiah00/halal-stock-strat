@@ -85,6 +85,18 @@ jobs:
           EMAIL_SMTP_APP_PASSWORD: ${{ secrets.EMAIL_SMTP_APP_PASSWORD }}
         run: python relative_strength_rotation_webull_intraday.py --confirm-live
 
+      # Momentum blend cutover (momentum_blend/LIVE_SETUP_PLAN.md, Step 7): after this strategy's last run
+      # on the last trading day of the month, email "stop the 2-hour strategy now", only while the blend is
+      # still in dry-run and this strategy's kill switch isn't committed. Never touches Webull; exits at
+      # once on every other run. Can't affect the trading step above (runs after it, failure ignored).
+      - name: Cutover reminder (blend)
+        if: always()
+        continue-on-error: true
+        env:
+          EMAIL_SMTP_USER: ${{ secrets.EMAIL_SMTP_USER }}
+          EMAIL_SMTP_APP_PASSWORD: ${{ secrets.EMAIL_SMTP_APP_PASSWORD }}
+        run: python ../../momentum_blend/live/blend_webull.py --remind-stop-2h
+
       - name: Commit state/trade-log/kill-switch changes back to the repo
         if: always()  # a failed cycle can still have updated the log/state before dying
         run: |

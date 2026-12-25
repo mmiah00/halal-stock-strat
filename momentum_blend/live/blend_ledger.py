@@ -118,6 +118,8 @@ class Ledger:
             have = float(broker_positions.get(t, 0.0))
             if have + 1e-6 < sh:
                 msgs.append(f'{t}: ledger {sh:.6f} shares but account holds {have:.6f}; ledger reduced')
+                self.notes.append({'when': pd.Timestamp.now(tz='UTC').isoformat(), 'reconcile': t,
+                                   'from': sh, 'to': max(have, 0.0)})   # the dashboard treats this as money leaving
                 if have <= EPS:
                     self.positions.pop(t); self.cost_basis.pop(t, None)
                 else:
@@ -154,7 +156,9 @@ class Ledger:
                   pending=([{'amount': unsettled, 'settles': str(_session_after(as_of).date())}] if unsettled > 0 else []),
                   cost_basis={t: float(pos[t]['quantity']) * float(pos[t]['cost_price']) for t in adopt},
                   created=pd.Timestamp.now(tz='UTC').isoformat())
-        led.notes.append({'when': led.created, 'init': f'adopted {adopt} from snapshot taken {snapshot.get("taken_at")}'})
+        led.notes.append({'when': led.created, 'init': f'adopted {adopt} from snapshot taken {snapshot.get("taken_at")}',
+                          'start': {'as_of': str(pd.Timestamp(as_of).date()), 'positions': dict(led.positions),
+                                    'cash': led.cash}})              # the dashboard rebuilds history from here
         return led
 
 

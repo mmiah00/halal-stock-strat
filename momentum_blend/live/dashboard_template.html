@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Momentum blend: live ledger</title>
+<!-- build_dashboard.py replaces the placeholder below with the data. Self-contained: no network. -->
+<script>window.__DATA__ = /*__DATA__*/null;</script>
+<style>
+/* Palette: dataviz reference palette. Lines = categorical slots 1-4 (validated adjacent, both modes);
+   allocation bar = slots 5-8 in documented order (magenta, green, violet, red; validated both modes). */
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --up: #006c10; --down: #dc3c3d; --neutral-fill: #c2c2c2; --neutral-ink: #0b0b0b;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+  --alloc-1: #ee7fac; --alloc-2: #008a17; --alloc-3: #6a4ce2; --alloc-4: #ec4647;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --up: #53c556; --down: #dc3c3d; --neutral-fill: #474747; --neutral-ink: #ffffff;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+    --alloc-1: #e24d8b; --alloc-2: #0aac23; --alloc-3: #9887ef; --alloc-4: #eb6263;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --up: #53c556; --down: #dc3c3d; --neutral-fill: #474747; --neutral-ink: #ffffff;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+  --alloc-1: #e24d8b; --alloc-2: #0aac23; --alloc-3: #9887ef; --alloc-4: #eb6263;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.45; }
+main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+h2 { font-size: 15px; margin: 0 0 2px; font-weight: 600; }
+.sub { color: var(--text-secondary); font-size: 13px; margin: 0; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-top: 16px; }
+.hero { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 28px; }
+.hero .value { font-size: 52px; font-weight: 600; line-height: 1; }
+.hero .label { color: var(--text-secondary); font-size: 13px; margin-bottom: 6px; }
+.delta { font-weight: 600; }
+.delta.up { color: var(--up); } .delta.down { color: var(--down); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 18px; }
+.tile { border-top: 1px solid var(--grid); padding-top: 10px; }
+.tile .label { color: var(--text-secondary); font-size: 12px; }
+.tile .value { font-size: 20px; font-weight: 600; }
+.tile .note { color: var(--text-secondary); font-size: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 4px; color: var(--text-secondary); font-size: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart { position: relative; outline: none; }
+.chart:focus-visible { box-shadow: 0 0 0 2px var(--series-1); border-radius: 4px; }
+.chart svg { display: block; overflow: visible; }
+.chart text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart text.end { fill: var(--text-primary); font-size: 12px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); min-width: 170px; display: none; z-index: 5; }
+.tip .head { color: var(--text-secondary); margin-bottom: 4px; }
+.tip .row { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.tip .row strong { font-variant-numeric: tabular-nums; min-width: 64px; }
+.tip .row span.name { color: var(--text-secondary); }
+.seg { display: flex; gap: 2px; height: 28px; margin-top: 12px; }
+.seg div { border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 12px; font-weight: 600;
+  overflow: visible; white-space: nowrap; outline: none; min-width: 0; }
+.seg div:hover, .seg div:focus-visible { filter: brightness(1.08); box-shadow: 0 0 0 2px var(--text-primary); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; font-size: 12px; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+details { margin-top: 10px; } summary { cursor: pointer; color: var(--text-secondary); font-size: 12px; }
+.banner { border: 1px solid var(--down); border-radius: 8px; padding: 10px 14px; margin-top: 16px; }
+.banner strong::before { content: "⚠ "; }
+button.theme { background: none; border: 1px solid var(--border); color: var(--text-secondary); border-radius: 6px;
+  padding: 5px 10px; cursor: pointer; font: inherit; font-size: 12px; }
+ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); font-size: 12px; }
+.empty { color: var(--text-secondary); font-size: 13px; padding: 20px 0; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<main id="app"></main>
+</div>
+<script>
+(function () {
+  'use strict';
+  const D = window.__DATA__;
+  const app = document.getElementById('app');
+  const css = v => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim();
+  const el = (tag, attrs = {}, kids = []) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'text') e.textContent = v; else if (k === 'class') e.className = v; else e.setAttribute(k, v);
+    }
+    for (const k of [].concat(kids)) if (k) e.appendChild(k);
+    return e;
+  };
+  const svgEl = (tag, attrs = {}) => {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    return e;
+  };
+  const money = (x, d = 2) => x == null ? '—' : (x < 0 ? '−$' : '$') + Math.abs(x).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+  const pct = (x, d = 1) => x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x * 100).toFixed(d) + '%';
+  const num = (x, d = 5) => x == null ? '—' : x.toFixed(d);
+  const longDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) : '—';
+  const deltaSpan = (x, txt) => {
+    const s = el('span', {class: 'delta ' + (x > 0 ? 'up' : x < 0 ? 'down' : ''), text: (x > 0 ? '▲ ' : x < 0 ? '▼ ' : '') + txt});
+    return s;
+  };
+  if (!D) { app.appendChild(el('p', {class: 'empty', text: 'No data: run build_dashboard.py.'})); return; }
+  const S = D.summary;
+
+  // ---------------------------------------------------------------------- header
+  const themeBtn = el('button', {class: 'theme', type: 'button', text: 'Theme'});
+  themeBtn.addEventListener('click', () => {
+    const r = document.documentElement, dark = getComputedStyle(document.querySelector('.viz-root')).colorScheme === 'dark';
+    r.setAttribute('data-theme', dark ? 'light' : 'dark'); renderAll();
+  });
+  app.appendChild(el('header', {}, [
+    el('div', {}, [el('h1', {text: 'Momentum blend: live ledger'}),
+      el('p', {class: 'sub', text: `The blend's own money only (personal holdings excluded). Data through ${D.data_through}; built ${D.built}.`})]),
+    themeBtn]));
+  if (D.issues && D.issues.length) {
+    const b = el('div', {class: 'banner'}, [el('strong', {text: 'Check: '})]);
+    b.appendChild(document.createTextNode(D.issues.join('; ')));
+    app.appendChild(b);
+  }
+
+  // ---------------------------------------------------------------------- hero + tiles
+  const hero = el('div', {class: 'card'});
+  const sinceTxt = S.since_start == null ? 'since ' + longDate(S.start_date) : `${pct(S.since_start)} since ${longDate(S.start_date)}`;
+  hero.appendChild(el('div', {class: 'hero'}, [
+    el('div', {}, [el('div', {class: 'label', text: 'Value now'}), el('div', {class: 'value', text: money(S.value_now)})]),
+    el('div', {style: 'margin-bottom:6px'}, [deltaSpan(S.since_start || 0, sinceTxt),
+      el('span', {class: 'sub', text: `  ·  started at ${money(S.start_value)}`})])]));
+  const tile = (label, value, note, delta) => {
+    const t = el('div', {class: 'tile'}, [el('div', {class: 'label', text: label})]);
+    t.appendChild(delta != null ? el('div', {class: 'value'}, [deltaSpan(delta, value)]) : el('div', {class: 'value', text: value}));
+    if (note) t.appendChild(el('div', {class: 'note', text: note}));
+    return t;
+  };
+  hero.appendChild(el('div', {class: 'tiles'}, [
+    tile('Same picks, ideal execution', pct(S.model), 'over the same dates', null),
+    tile('SPY', pct(S.spy), 'total return', null),
+    tile('SPUS', pct(S.spus), 'total return', null),
+    tile('Worst drop from a high', pct(S.max_dd), 'since start', null),
+    tile('Realized P&L', money(S.realized), 'closed positions', S.realized),
+    tile('Unrealized P&L', money(S.unrealized), 'open positions', S.unrealized),
+    tile('Cash', money(S.cash), `settled ${money(S.settled)}`, null),
+    tile('Invested', pct(S.invested).replace('+', ''), `${S.n_positions} positions${S.queued ? ', ' + S.queued + ' queued' : ''}`, null),
+  ]));
+  app.appendChild(hero);
+
+  // ---------------------------------------------------------------------- line chart
+  const lineCard = el('div', {class: 'card'}, [el('h2', {text: 'Growth of the blend\'s money'}),
+    el('p', {class: 'sub', text: `From ${money(S.start_value)} on ${longDate(S.start_date)}. Benchmarks start from the same value.`})]);
+  const legend = el('div', {class: 'legend'});
+  for (const s of D.chart.series) {
+    const sw = svgEl('svg', {width: 18, height: 8}); sw.appendChild(svgEl('line', {x1: 1, y1: 4, x2: 17, y2: 4, stroke: `var(${s.var})`, 'stroke-width': 2, 'stroke-linecap': 'round'}));
+    const sp = el('span'); sp.appendChild(sw); sp.appendChild(document.createTextNode(s.name)); legend.appendChild(sp);
+  }
+  const chartBox = el('div', {class: 'chart', tabindex: '0', role: 'img',
+    'aria-label': 'Line chart of the value of the blend, the same picks with ideal execution, SPY and SPUS. Use the arrow keys to read values.'});
+  const tip = el('div', {class: 'tip'});
+  chartBox.appendChild(tip);
+  lineCard.appendChild(legend); lineCard.appendChild(chartBox);
+  // table view
+  const tv = el('table'); const thr = el('tr', {}, [el('th', {text: 'Date'})].concat(D.chart.series.map(s => el('th', {class: 'n', text: s.name}))));
+  tv.appendChild(el('thead', {}, [thr])); const tb = el('tbody');
+  D.chart.dates.forEach((d, i) => tb.appendChild(el('tr', {}, [el('td', {text: d})].concat(D.chart.series.map(s => el('td', {class: 'n', text: money(s.values[i])}))))));
+  tv.appendChild(tb);
+  lineCard.appendChild(el('details', {}, [el('summary', {text: 'Show as table'}), el('div', {class: 'scroll'}, [tv])]));
+  app.appendChild(lineCard);
+
+  function niceTicks(lo, hi, n) {
+    const span = hi - lo || Math.abs(hi) || 1, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+    const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+    return {ticks: out, step};
+  }
+  function renderLine() {
+    chartBox.querySelectorAll('svg').forEach(n => n.remove());
+    const dates = D.chart.dates, series = D.chart.series;
+    if (dates.length < 2) { chartBox.appendChild(el('p', {class: 'empty', text: 'The chart starts after the first trading day.'})); return; }
+    const W = chartBox.clientWidth || 800, H = 320, m = {t: 12, r: 16, b: 28, l: 64};
+    const ih = H - m.t - m.b;
+    const vals = series.flatMap(s => s.values).filter(v => v != null);
+    let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.08 || hi * 0.05; lo -= pad; hi += pad;
+    const {ticks} = niceTicks(lo, hi, 5); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+    const y = v => m.t + ih - (v - lo) / (hi - lo) * ih;
+    // end labels only if the line ends sit well apart (decided before layout: it sets the right margin)
+    const ends = series.map(s => { let i = s.values.length - 1; while (i >= 0 && s.values[i] == null) i--; return i < 0 ? null : {s, i, v: s.values[i]}; }).filter(Boolean);
+    const ys = ends.map(e => y(e.v)).sort((a, b) => a - b);
+    const labelText = e => `${e.s.name.replace(', ideal execution', '')} ${money(e.v, 0)}`;
+    const showLabels = ys.every((v, k) => k === 0 || v - ys[k - 1] >= 15);
+    if (showLabels) { const c = document.createElement('canvas').getContext('2d'); c.font = '12px system-ui, sans-serif';
+      m.r = 18 + Math.max(...ends.map(e => c.measureText(labelText(e)).width)); }
+    const iw = W - m.l - m.r;
+    const x = i => m.l + (dates.length === 1 ? iw / 2 : i * iw / (dates.length - 1));
+    const svg = svgEl('svg', {width: W, height: H});
+    for (const t of ticks) {
+      svg.appendChild(svgEl('line', {x1: m.l, x2: m.l + iw, y1: y(t), y2: y(t), stroke: 'var(--grid)', 'stroke-width': 1}));
+      const tx = svgEl('text', {x: m.l - 8, y: y(t) + 4, 'text-anchor': 'end'}); tx.textContent = money(t, t >= 1000 ? 0 : (ticks[1] - ticks[0] < 1 ? 2 : 0)); svg.appendChild(tx);
+    }
+    svg.appendChild(svgEl('line', {x1: m.l, x2: m.l + iw, y1: m.t + ih, y2: m.t + ih, stroke: 'var(--axis)', 'stroke-width': 1}));
+    // x ticks: month starts, or ~6 evenly spaced days for short histories
+    const idx = [];
+    if (dates.length > 60) dates.forEach((d, i) => { if (i === 0 || d.slice(0, 7) !== dates[i - 1].slice(0, 7)) idx.push(i); });
+    else { const k = Math.max(1, Math.round(dates.length / 6)); for (let i = 0; i < dates.length; i += k) idx.push(i); }
+    const fmt = d => { const dt = new Date(d + 'T12:00:00'); return dates.length > 60
+      ? dt.toLocaleDateString('en-US', {month: 'short'}) + (dt.getMonth() === 0 ? ' ' + dt.getFullYear() : '')
+      : dt.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}); };
+    let lastX = -1e9;
+    for (const i of idx) { if (x(i) - lastX < 48) continue; lastX = x(i);
+      const tx = svgEl('text', {x: x(i), y: m.t + ih + 18, 'text-anchor': 'middle'}); tx.textContent = fmt(dates[i]); svg.appendChild(tx); }
+    // lines (drawn last-first so the blend sits on top)
+    for (const s of [...series].reverse()) {
+      let dstr = '', pen = false;
+      s.values.forEach((v, i) => { if (v == null) { pen = false; return; } dstr += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; });
+      if (dstr) svg.appendChild(svgEl('path', {d: dstr, fill: 'none', stroke: `var(${s.var})`, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}));
+    }
+    // end dots + end labels (only when they sit well apart; the legend always names the lines)
+    for (const e of ends) svg.appendChild(svgEl('circle', {cx: x(e.i), cy: y(e.v), r: 4, fill: `var(${e.s.var})`, stroke: 'var(--surface-1)', 'stroke-width': 2}));
+    if (showLabels) for (const e of ends) {
+      const tx = svgEl('text', {x: x(e.i) + 10, y: y(e.v) + 4, class: 'end'}); tx.textContent = labelText(e); svg.appendChild(tx);
+    }
+    // crosshair layer
+    const cross = svgEl('line', {y1: m.t, y2: m.t + ih, stroke: 'var(--axis)', 'stroke-width': 1, visibility: 'hidden'});
+    svg.appendChild(cross);
+    const dots = series.map(s => { const c = svgEl('circle', {r: 4, fill: `var(${s.var})`, stroke: 'var(--surface-1)', 'stroke-width': 2, visibility: 'hidden'}); svg.appendChild(c); return c; });
+    const hit = svgEl('rect', {x: m.l, y: m.t, width: iw, height: ih, fill: 'transparent'}); svg.appendChild(hit);
+    chartBox.insertBefore(svg, tip);
+    let cur = null;
+    function show(i, px) {
+      cur = Math.max(0, Math.min(dates.length - 1, i));
+      cross.setAttribute('x1', x(cur)); cross.setAttribute('x2', x(cur)); cross.setAttribute('visibility', 'visible');
+      series.forEach((s, k) => { const v = s.values[cur]; if (v == null) dots[k].setAttribute('visibility', 'hidden');
+        else { dots[k].setAttribute('cx', x(cur)); dots[k].setAttribute('cy', y(v)); dots[k].setAttribute('visibility', 'visible'); } });
+      tip.replaceChildren(el('div', {class: 'head', text: new Date(dates[cur] + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'})}));
+      series.map(s => ({s, v: s.values[cur]})).sort((a, b) => (b.v ?? -1e18) - (a.v ?? -1e18)).forEach(({s, v}) => {
+        const key = svgEl('svg', {width: 14, height: 8}); key.appendChild(svgEl('line', {x1: 1, y1: 4, x2: 13, y2: 4, stroke: `var(${s.var})`, 'stroke-width': 2, 'stroke-linecap': 'round'}));
+        const row = el('div', {class: 'row'}); row.appendChild(key); row.appendChild(el('strong', {text: money(v)})); row.appendChild(el('span', {class: 'name', text: s.name})); tip.appendChild(row);
+      });
+      tip.style.display = 'block';
+      const tw = tip.offsetWidth, left = (px ?? x(cur)) + 14;
+      tip.style.left = (left + tw > W ? (px ?? x(cur)) - tw - 14 : left) + 'px'; tip.style.top = (m.t + 6) + 'px';
+    }
+    function hide() { cur = null; tip.style.display = 'none'; cross.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); }
+    hit.addEventListener('pointermove', ev => { const r = svg.getBoundingClientRect(), px = ev.clientX - r.left; show(Math.round((px - m.l) / iw * (dates.length - 1)), px); });
+    hit.addEventListener('pointerleave', hide);
+    chartBox.onfocus = () => show(dates.length - 1);
+    chartBox.onblur = hide;
+    chartBox.onkeydown = ev => {
+      const k = {ArrowLeft: -1, ArrowRight: 1}[ev.key];
+      if (k) { show((cur ?? dates.length - 1) + k); ev.preventDefault(); }
+      else if (ev.key === 'Home') { show(0); ev.preventDefault(); } else if (ev.key === 'End') { show(dates.length - 1); ev.preventDefault(); }
+    };
+  }
+
+  // ---------------------------------------------------------------------- allocation (tall segmented bar)
+  const allocCard = el('div', {class: 'card'}, [el('h2', {text: 'Where the money is'}),
+    el('p', {class: 'sub', text: `By sleeve for ${S.month || 'the current month'}. A stock in both sleeves holds 1/52 + 1/20 of the portfolio.`})]);
+  const ALLOC_VAR = {'Not a target': '--alloc-1', 'Sleeve A': '--alloc-2', 'Both sleeves': '--alloc-3', 'Sleeve B': '--alloc-4', 'Cash': '--neutral-fill'};
+  const INK = {'Cash': 'var(--neutral-ink)'};
+  const parts = D.alloc.filter(p => p.value > 0.005), total = parts.reduce((a, p) => a + p.value, 0);
+  const seg = el('div', {class: 'seg', role: 'list', 'aria-label': 'Allocation by sleeve'});
+  const segTip = el('div', {class: 'tip'});
+  const segWrap = el('div', {style: 'position:relative'}, [seg, segTip]);
+  for (const p of parts) {
+    const share = p.value / total;
+    const b = el('div', {role: 'listitem', tabindex: '0', 'aria-label': `${p.name}: ${money(p.value)}, ${pct(share).replace('+', '')}`,
+      style: `width:${(share * 100).toFixed(3)}%;background:var(${ALLOC_VAR[p.name]});color:${INK[p.name] || '#ffffff'}`});
+    b.appendChild(el('span', {text: pct(share, 0).replace('+', '')}));
+    const showTip = () => { segTip.replaceChildren(el('div', {class: 'row'}, [el('strong', {text: money(p.value)}), el('span', {class: 'name', text: `${p.name} · ${pct(share).replace('+', '')}`})]));
+      segTip.style.display = 'block'; segTip.style.left = Math.min(b.offsetLeft, seg.clientWidth - segTip.offsetWidth) + 'px'; segTip.style.top = '46px'; };
+    b.addEventListener('pointerenter', showTip); b.addEventListener('focus', showTip);
+    b.addEventListener('pointerleave', () => segTip.style.display = 'none'); b.addEventListener('blur', () => segTip.style.display = 'none');
+    seg.appendChild(b);
+  }
+  allocCard.appendChild(segWrap);
+  const alLegend = el('div', {class: 'legend'});
+  for (const p of parts) { const sw = svgEl('svg', {width: 12, height: 12}); sw.appendChild(svgEl('rect', {width: 12, height: 12, rx: 3, fill: `var(${ALLOC_VAR[p.name]})`}));
+    const sp = el('span'); sp.appendChild(sw); sp.appendChild(document.createTextNode(p.name)); alLegend.appendChild(sp); }
+  allocCard.appendChild(alLegend);
+  const at = el('table', {}, [el('thead', {}, [el('tr', {}, [el('th', {text: 'Part'}), el('th', {class: 'n', text: 'Value'}), el('th', {class: 'n', text: 'Share'})])])]);
+  const atb = el('tbody'); for (const p of parts) atb.appendChild(el('tr', {}, [el('td', {text: p.name}), el('td', {class: 'n', text: money(p.value)}), el('td', {class: 'n', text: pct(p.value / total).replace('+', '')})]));
+  at.appendChild(atb); allocCard.appendChild(el('details', {}, [el('summary', {text: 'Show as table'}), at]));
+  app.appendChild(allocCard);
+  function fitSegLabels() { for (const b of seg.children) { const sp = b.firstChild; if (!sp) continue; sp.style.display = '';
+    if (sp.offsetWidth + 14 > b.clientWidth) sp.style.display = 'none'; } }
+
+  // ---------------------------------------------------------------------- tables
+  function table(title, sub, cols, rows, limit) {
+    const card = el('div', {class: 'card'}, [el('h2', {text: title})]);
+    if (sub) card.appendChild(el('p', {class: 'sub', text: sub}));
+    if (!rows.length) { card.appendChild(el('p', {class: 'empty', text: 'None yet.'})); app.appendChild(card); return; }
+    const t = el('table', {}, [el('thead', {}, [el('tr', {}, cols.map(c => el('th', {class: c.n ? 'n' : '', text: c.h})))])]);
+    const rowEl = r => el('tr', {}, cols.map(c => { const v = c.f(r); const td = el('td', {class: c.n ? 'n' : ''});
+      if (v instanceof Node) td.appendChild(v); else td.textContent = v; return td; }));
+    const body = el('tbody');
+    for (const r of rows.slice(0, limit || rows.length)) body.appendChild(rowEl(r));
+    t.appendChild(body); card.appendChild(el('div', {class: 'scroll'}, [t]));
+    if (limit && rows.length > limit) {
+      const t2 = el('table', {}, [el('thead', {}, [el('tr', {}, cols.map(c => el('th', {class: c.n ? 'n' : '', text: c.h})))])]);
+      const b2 = el('tbody'); for (const r of rows.slice(limit)) b2.appendChild(rowEl(r)); t2.appendChild(b2);
+      card.appendChild(el('details', {}, [el('summary', {text: `Show ${rows.length - limit} older`}), el('div', {class: 'scroll'}, [t2])]));
+    }
+    app.appendChild(card);
+  }
+  table('Positions', 'Weights of the blend\'s value now; targets are this month\'s. Rows with no shares are still queued.', [
+    {h: 'Ticker', f: r => r.ticker}, {h: 'Sleeve', f: r => r.sleeve},
+    {h: 'Shares', n: 1, f: r => num(r.shares)}, {h: 'Price', n: 1, f: r => money(r.price)}, {h: 'Value', n: 1, f: r => money(r.value)},
+    {h: 'Weight', n: 1, f: r => pct(r.weight).replace('+', '')}, {h: 'Target', n: 1, f: r => r.target ? pct(r.target).replace('+', '') : '—'},
+    {h: 'Cost', n: 1, f: r => r.shares ? money(r.cost) : '—'},
+    {h: 'P&L', n: 1, f: r => r.pnl == null ? '—' : deltaSpan(r.pnl, `${money(r.pnl)} (${pct(r.pnl_pct)})`)},
+  ], D.positions);
+  table('Monthly returns', 'Blend: time-weighted, excluding dividends. Others: total return.',
+    [{h: 'Month', f: r => r.month}].concat(D.monthly_cols.map(c => ({h: c, n: 1, f: r => pct(r[c])}))), D.monthly);
+  table('Orders', 'Every order the blend sent, newest first, with what filled (from Webull\'s own order records).', [
+    {h: 'Date', f: r => r.date}, {h: 'Run', f: r => r.mode}, {h: 'Side', f: r => r.side}, {h: 'Ticker', f: r => r.ticker},
+    {h: 'Ordered', n: 1, f: r => num(r.shares)}, {h: 'Limit', n: 1, f: r => money(r.limit)}, {h: 'Filled', n: 1, f: r => num(r.filled)},
+    {h: 'Avg price', n: 1, f: r => money(r.avg)}, {h: 'Fee', n: 1, f: r => money(r.fee)}, {h: 'Outcome', f: r => r.status}, {h: 'Why', f: r => r.reason || ''},
+  ], D.trades, 25);
+  const notes = el('div', {class: 'card'}, [el('h2', {text: 'How these numbers are made'})]);
+  const ul = el('ul', {class: 'notes'}); for (const n of D.notes) ul.appendChild(el('li', {text: n})); notes.appendChild(ul); app.appendChild(notes);
+
+  function renderAll() { renderLine(); fitSegLabels(); }
+  renderAll();
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderAll, 120); });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderAll);
+})();
+</script>
+</body>
+</html>

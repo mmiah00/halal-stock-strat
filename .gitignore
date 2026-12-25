@@ -61,3 +61,5 @@ momentum_blend/live/snapshots/
 # momentum_blend/live/conf/vault.key, ignored by the conf/ rule above.
 momentum_blend/live/state/
 momentum_blend/live/*.log
+# The blend's ledger dashboard (account values; build_dashboard.py rebuilds it locally).
+momentum_blend/live/dashboard.html
