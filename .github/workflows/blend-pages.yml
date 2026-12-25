@@ -1,0 +1,72 @@
+name: Momentum Blend — public dashboard (GitHub Pages)
+
+# Rebuilds and deploys the public website after every run of the blend workflow (and on the "Run
+# workflow" button). Separate from the trading workflow on purpose: a failure here can never touch
+# trading.
+#
+# PRIVACY: the site is public. build_dashboard.py --public builds the page from an allowlist of
+# fields: growth of 100, percentages, tickers, market prices. No dollar amounts, share counts, cash
+# or $ P&L. The decrypted ledger stays on the runner; only _site/ is uploaded.
+#
+# One-time setup (repo Settings → Pages): Source = "GitHub Actions".
+# Site: https://mmiah00.github.io/halal-stock-strat/ (the dashboard is at /blend/). Other pages can
+# be added by dropping files into site/ at the repo root.
+
+on:
+  workflow_run:
+    workflows: ['Momentum Blend — monthly (live)']
+    types: [completed]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true   # only the newest build matters
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main   # the latest commit, including the vault the blend run just pushed
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r momentum_blend/live/requirements.txt
+
+      - name: Build the public site
+        env:
+          BLEND_VAULT_KEY: ${{ secrets.BLEND_VAULT_KEY }}
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
+        run: |
+          python momentum_blend/live/blend_vault.py decrypt
+          mkdir -p _site
+          cp -r site/. _site/
+          python momentum_blend/live/build_dashboard.py --public --no-decrypt --out _site/blend/index.html
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

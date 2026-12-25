@@ -307,6 +307,46 @@ def build(state_dir: Path, picks_dir: Path, offline: bool) -> dict:
     }
 
 
+PUBLIC_NOTES = [
+    'Real money, real fills. Amounts are hidden on purpose: values are shown as growth of 100 from the start, '
+    'and weights as shares of the portfolio. No dollar amounts or share counts are published.',
+    'History is rebuilt each day from the strategy\'s own ledger and every filled order, valued at the daily close; '
+    'the blend line is a time-weighted return.',
+    '"Same picks, ideal execution" holds each month\'s targets from the close before its first trading day, fully '
+    'invested, 5 bps per trade, on total-return prices: the backtest\'s assumptions over the same dates. The gap to '
+    'the live line is the real cost of execution (waiting for cash to settle, a small cash buffer, limit prices).',
+    'Dividends are not reinvested by the strategy (they are set aside for purification), so the live line excludes '
+    'them; the model, SPY and SPUS are total return.',
+    'The stock list is halal-screened; each month\'s picks are checked before the rebalance. Not investment advice.',
+]
+
+
+def public_view(d: dict) -> dict:
+    """What the public website may show. Built field by field from an allowlist (never by deleting fields), so
+    nothing private can slip through when the full data grows: no dollar amounts, share counts, cash or P&L in $."""
+    s = d['summary']
+    first = next((v for v in d['chart']['series'][0]['values'] if v is not None), None)
+    nav0 = first or s['start_value'] or 1.0             # the blend's plotted start = exactly 100
+    total = sum(a['value'] for a in d['alloc']) or 1.0
+    return {
+        'public': True, 'built': d['built'], 'data_through': d['data_through'],
+        'summary': {k: s[k] for k in ('start_date', 'since_start', 'model', 'spy', 'spus', 'max_dd', 'invested',
+                                      'n_positions', 'month', 'queued', 'last_trade')},
+        'chart': {'dates': d['chart']['dates'],
+                  'series': [{'name': x['name'], 'var': x['var'],
+                              'values': [None if v is None else round(v / nav0 * 100, 3) for v in x['values']]}
+                             for x in d['chart']['series']]},
+        'alloc': [{'name': a['name'], 'value': round(a['value'] / total, 5)} for a in d['alloc']],
+        'positions': [{'ticker': p['ticker'], 'sleeve': p['sleeve'], 'held': p['shares'] > 0,
+                       'weight': round(p['weight'], 5), 'target': round(p['target'], 5),
+                       'pnl_pct': None if p['pnl_pct'] is None else round(p['pnl_pct'], 5)} for p in d['positions']],
+        'trades': [{k: t[k] for k in ('date', 'mode', 'side', 'ticker', 'limit', 'avg', 'status', 'reason')}
+                   for t in d['trades']],
+        'monthly': d['monthly'], 'monthly_cols': d['monthly_cols'], 'notes': PUBLIC_NOTES,
+        'issues': ['the daily data check found a mismatch; the owner has been alerted'] if d['issues'] else [],
+    }
+
+
 def render(data: dict, out: Path) -> None:
     html = TEMPLATE.read_text()
     payload = json.dumps(data, default=lambda x: None if x is None or (isinstance(x, float) and np.isnan(x)) else float(x))
@@ -320,15 +360,23 @@ def main(argv=None) -> int:
     ap.add_argument('--no-decrypt', action='store_true', help='use state/ as is instead of the vault copy')
     ap.add_argument('--state-dir', help='read ledger/state/trade log from here (e.g. a --simulate folder)')
     ap.add_argument('--out', default=str(OUTPUT))
+    ap.add_argument('--public', action='store_true',
+                    help='the GitHub Pages version: percentages only (no $ or shares); implies --offline')
     args = ap.parse_args(argv)
     W.silence_webull_sdk()
     state_dir = Path(args.state_dir) if args.state_dir else W.STATE_DIR
     if not args.state_dir and not args.no_decrypt:
         print('decrypted from vault:', V.decrypt() or 'nothing')
     picks_dir = state_dir / 'picks' if (state_dir / 'picks').exists() else SIG.PICKS_DIR
-    data = build(state_dir, picks_dir, args.offline)
-    render(data, Path(args.out))
-    print(f'dashboard written: {args.out}')
+    data = build(state_dir, picks_dir, args.offline or args.public)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if args.public:                       # logs are public too: no details, only whether the check passed
+        render(public_view(data), out)
+        print(f'public dashboard written: {out}' + (' (data check FAILED: run it locally for details)' if data['issues'] else ''))
+        return 0
+    render(data, out)
+    print(f'dashboard written: {out}')
     for i in data['issues']:
         print('  CHECK:', i)
     return 0 if not data['issues'] else 1

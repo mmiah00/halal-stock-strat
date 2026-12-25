@@ -52,3 +52,33 @@ def test_model_holds_targets_with_costs():
     m = B.model_path({'2027-01': {'X': 0.5, 'Y': 0.5}}, tr, DAYS, 100.0, DAYS[0])
     assert m.iloc[0] == pytest.approx(100 * (1 - 0.0005))   # bought at the 1st close, 5 bps on 100% turnover
     assert m.iloc[3] / m.iloc[0] == pytest.approx(1.10)      # +10% on each half
+
+
+def test_public_view_leaks_no_amounts():
+    """The Pages build must carry no dollar amounts, share counts or cash: only percentages and growth of 100."""
+    secret = [1234.56, 7.25, 987.65, 4321.09, 55.5]       # NAV, shares, cash, P&L $, position value
+    full = {
+        'built': '2027-01-05 17:00 ET', 'data_through': '2027-01-05',
+        'summary': {'start_date': '2027-01-04', 'since_start': 0.012, 'model': 0.015, 'spy': 0.01, 'spus': 0.009,
+                    'max_dd': -0.02, 'invested': 0.97, 'n_positions': 1, 'month': '2027-01', 'queued': 0,
+                    'last_trade': '2027-01-04', 'start_value': 1234.56, 'nav': 1249.37, 'cash': 987.65,
+                    'pnl': 4321.09},
+        'chart': {'dates': ['2027-01-04', '2027-01-05'],
+                  'series': [{'name': 'Blend (live)', 'var': '--series-1', 'values': [1234.56, 1249.37]},
+                             {'name': 'SPY', 'var': '--series-3', 'values': [1234.56, 1246.9]}]},
+        'alloc': [{'name': 'Sleeve A', 'value': 987.65}, {'name': 'Cash', 'value': 55.5}],
+        'positions': [{'ticker': 'AAA', 'sleeve': 'A', 'shares': 7.25, 'value': 55.5, 'weight': 0.0444,
+                       'target': 0.0192, 'pnl': 4321.09, 'pnl_pct': 0.031, 'cost': 1234.56}],
+        'trades': [{'date': '2027-01-04', 'mode': 'live', 'side': 'BUY', 'ticker': 'AAA', 'shares': 7.25,
+                    'limit': 7.66, 'avg': 7.65, 'status': 'filled', 'reason': 'rebalance', 'value': 55.5}],
+        'monthly': [], 'monthly_cols': [], 'notes': ['cash 987.65'], 'issues': ['NAV off by $4321.09'],
+    }
+    pub = B.public_view(full)
+    text = __import__('json').dumps(pub)
+    for v in secret + [1249.37]:
+        assert str(v) not in text, v
+    assert '$' not in text
+    assert pub['chart']['series'][0]['values'][0] == 100.0
+    assert set(pub['positions'][0]) == {'ticker', 'sleeve', 'held', 'weight', 'target', 'pnl_pct'}
+    assert set(pub['trades'][0]) == {'date', 'mode', 'side', 'ticker', 'limit', 'avg', 'status', 'reason'}
+    assert pytest.approx(sum(a['value'] for a in pub['alloc'])) == 1.0

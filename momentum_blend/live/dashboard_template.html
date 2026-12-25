@@ -119,6 +119,9 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
   };
   if (!D) { app.appendChild(el('p', {class: 'empty', text: 'No data: run build_dashboard.py.'})); return; }
   const S = D.summary;
+  const PUB = !!D.public;                                 // public website: growth of 100, no dollar amounts
+  const val = (x, d) => PUB ? (x == null ? '—' : x.toFixed(d == null ? 1 : Math.min(d, 1))) : money(x, d);
+  const share = x => x == null ? '—' : (x * 100).toFixed(1) + '%';
 
   // ---------------------------------------------------------------------- header
   const themeBtn = el('button', {class: 'theme', type: 'button', text: 'Theme'});
@@ -127,9 +130,14 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
     r.setAttribute('data-theme', dark ? 'light' : 'dark'); renderAll();
   });
   app.appendChild(el('header', {}, [
-    el('div', {}, [el('h1', {text: 'Momentum blend: live ledger'}),
+    el('div', {}, PUB ? [el('h1', {text: '50/50 momentum blend: live results'}),
+      el('p', {class: 'sub', text: `A real-money, halal-screened momentum strategy. Amounts are hidden; values are growth of 100. Data through ${longDate(D.data_through)}; updated ${D.built}.`}),
+      el('p', {class: 'sub'}, [el('a', {href: 'https://github.com/mmiah00/halal-stock-strat/tree/main/momentum_blend', text: 'How the strategy works'})])]
+      : [el('h1', {text: 'Momentum blend: live ledger'}),
       el('p', {class: 'sub', text: `The blend's own money only (personal holdings excluded). Data through ${D.data_through}; built ${D.built}.`})]),
     themeBtn]));
+  if (PUB && !D.trades.length) app.appendChild(el('p', {class: 'sub', style: 'margin-top:10px',
+    text: 'No trades yet: the first rebalance is on the first trading day of the month. Until then this shows the starting book.'}));
   if (D.issues && D.issues.length) {
     const b = el('div', {class: 'banner'}, [el('strong', {text: 'Check: '})]);
     b.appendChild(document.createTextNode(D.issues.join('; ')));
@@ -139,7 +147,10 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
   // ---------------------------------------------------------------------- hero + tiles
   const hero = el('div', {class: 'card'});
   const sinceTxt = S.since_start == null ? 'since ' + longDate(S.start_date) : `${pct(S.since_start)} since ${longDate(S.start_date)}`;
-  hero.appendChild(el('div', {class: 'hero'}, [
+  if (PUB) hero.appendChild(el('div', {class: 'hero'}, [
+    el('div', {}, [el('div', {class: 'label', text: `Return since ${longDate(S.start_date)}`}), el('div', {class: 'value', text: pct(S.since_start)})]),
+    el('div', {style: 'margin-bottom:6px'}, [el('span', {class: 'sub', text: `SPY ${pct(S.spy)}  ·  SPUS ${pct(S.spus)} over the same dates`})])]));
+  else hero.appendChild(el('div', {class: 'hero'}, [
     el('div', {}, [el('div', {class: 'label', text: 'Value now'}), el('div', {class: 'value', text: money(S.value_now)})]),
     el('div', {style: 'margin-bottom:6px'}, [deltaSpan(S.since_start || 0, sinceTxt),
       el('span', {class: 'sub', text: `  ·  started at ${money(S.start_value)}`})])]));
@@ -149,7 +160,14 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
     if (note) t.appendChild(el('div', {class: 'note', text: note}));
     return t;
   };
-  hero.appendChild(el('div', {class: 'tiles'}, [
+  hero.appendChild(el('div', {class: 'tiles'}, PUB ? [
+    tile('Same picks, ideal execution', pct(S.model), 'over the same dates', null),
+    tile('SPY', pct(S.spy), 'total return', null),
+    tile('SPUS', pct(S.spus), 'halal S&P 500 fund', null),
+    tile('Worst drop from a high', pct(S.max_dd), 'since start', null),
+    tile('Invested', share(S.invested), `${S.n_positions} positions${S.queued ? ', ' + S.queued + ' queued' : ''}`, null),
+    tile('Last trade', S.last_trade ? longDate(S.last_trade) : '—', S.month ? 'month ' + S.month : '', null),
+  ] : [
     tile('Same picks, ideal execution', pct(S.model), 'over the same dates', null),
     tile('SPY', pct(S.spy), 'total return', null),
     tile('SPUS', pct(S.spus), 'total return', null),
@@ -163,7 +181,9 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
 
   // ---------------------------------------------------------------------- line chart
   const lineCard = el('div', {class: 'card'}, [el('h2', {text: 'Growth of the blend\'s money'}),
-    el('p', {class: 'sub', text: `From ${money(S.start_value)} on ${longDate(S.start_date)}. Benchmarks start from the same value.`})]);
+    el('p', {class: 'sub', text: PUB ? `Growth of 100 from ${longDate(S.start_date)}. Benchmarks start from the same value.`
+      : `From ${money(S.start_value)} on ${longDate(S.start_date)}. Benchmarks start from the same value.`})]);
+  if (PUB) lineCard.firstChild.textContent = 'Growth of 100';
   const legend = el('div', {class: 'legend'});
   for (const s of D.chart.series) {
     const sw = svgEl('svg', {width: 18, height: 8}); sw.appendChild(svgEl('line', {x1: 1, y1: 4, x2: 17, y2: 4, stroke: `var(${s.var})`, 'stroke-width': 2, 'stroke-linecap': 'round'}));
@@ -177,7 +197,7 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
   // table view
   const tv = el('table'); const thr = el('tr', {}, [el('th', {text: 'Date'})].concat(D.chart.series.map(s => el('th', {class: 'n', text: s.name}))));
   tv.appendChild(el('thead', {}, [thr])); const tb = el('tbody');
-  D.chart.dates.forEach((d, i) => tb.appendChild(el('tr', {}, [el('td', {text: d})].concat(D.chart.series.map(s => el('td', {class: 'n', text: money(s.values[i])}))))));
+  D.chart.dates.forEach((d, i) => tb.appendChild(el('tr', {}, [el('td', {text: d})].concat(D.chart.series.map(s => el('td', {class: 'n', text: val(s.values[i])}))))));
   tv.appendChild(tb);
   lineCard.appendChild(el('details', {}, [el('summary', {text: 'Show as table'}), el('div', {class: 'scroll'}, [tv])]));
   app.appendChild(lineCard);
@@ -201,7 +221,7 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
     // end labels only if the line ends sit well apart (decided before layout: it sets the right margin)
     const ends = series.map(s => { let i = s.values.length - 1; while (i >= 0 && s.values[i] == null) i--; return i < 0 ? null : {s, i, v: s.values[i]}; }).filter(Boolean);
     const ys = ends.map(e => y(e.v)).sort((a, b) => a - b);
-    const labelText = e => `${e.s.name.replace(', ideal execution', '')} ${money(e.v, 0)}`;
+    const labelText = e => `${e.s.name.replace(', ideal execution', '')} ${PUB ? e.v.toFixed(1) : money(e.v, 0)}`;
     const showLabels = ys.every((v, k) => k === 0 || v - ys[k - 1] >= 15);
     if (showLabels) { const c = document.createElement('canvas').getContext('2d'); c.font = '12px system-ui, sans-serif';
       m.r = 18 + Math.max(...ends.map(e => c.measureText(labelText(e)).width)); }
@@ -210,7 +230,7 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
     const svg = svgEl('svg', {width: W, height: H});
     for (const t of ticks) {
       svg.appendChild(svgEl('line', {x1: m.l, x2: m.l + iw, y1: y(t), y2: y(t), stroke: 'var(--grid)', 'stroke-width': 1}));
-      const tx = svgEl('text', {x: m.l - 8, y: y(t) + 4, 'text-anchor': 'end'}); tx.textContent = money(t, t >= 1000 ? 0 : (ticks[1] - ticks[0] < 1 ? 2 : 0)); svg.appendChild(tx);
+      const tx = svgEl('text', {x: m.l - 8, y: y(t) + 4, 'text-anchor': 'end'}); tx.textContent = PUB ? String(+t.toFixed(1)) : money(t, t >= 1000 ? 0 : (ticks[1] - ticks[0] < 1 ? 2 : 0)); svg.appendChild(tx);
     }
     svg.appendChild(svgEl('line', {x1: m.l, x2: m.l + iw, y1: m.t + ih, y2: m.t + ih, stroke: 'var(--axis)', 'stroke-width': 1}));
     // x ticks: month starts, or ~6 evenly spaced days for short histories
@@ -249,7 +269,7 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
       tip.replaceChildren(el('div', {class: 'head', text: new Date(dates[cur] + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'})}));
       series.map(s => ({s, v: s.values[cur]})).sort((a, b) => (b.v ?? -1e18) - (a.v ?? -1e18)).forEach(({s, v}) => {
         const key = svgEl('svg', {width: 14, height: 8}); key.appendChild(svgEl('line', {x1: 1, y1: 4, x2: 13, y2: 4, stroke: `var(${s.var})`, 'stroke-width': 2, 'stroke-linecap': 'round'}));
-        const row = el('div', {class: 'row'}); row.appendChild(key); row.appendChild(el('strong', {text: money(v)})); row.appendChild(el('span', {class: 'name', text: s.name})); tip.appendChild(row);
+        const row = el('div', {class: 'row'}); row.appendChild(key); row.appendChild(el('strong', {text: val(v)})); row.appendChild(el('span', {class: 'name', text: s.name})); tip.appendChild(row);
       });
       tip.style.display = 'block';
       const tw = tip.offsetWidth, left = (px ?? x(cur)) + 14;
@@ -272,16 +292,17 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
     el('p', {class: 'sub', text: `By sleeve for ${S.month || 'the current month'}. A stock in both sleeves holds 1/52 + 1/20 of the portfolio.`})]);
   const ALLOC_VAR = {'Not a target': '--alloc-1', 'Sleeve A': '--alloc-2', 'Both sleeves': '--alloc-3', 'Sleeve B': '--alloc-4', 'Cash': '--neutral-fill'};
   const INK = {'Cash': 'var(--neutral-ink)'};
-  const parts = D.alloc.filter(p => p.value > 0.005), total = parts.reduce((a, p) => a + p.value, 0);
+  const parts = D.alloc.filter(p => p.value > (PUB ? 0.00005 : 0.005)), total = parts.reduce((a, p) => a + p.value, 0);
+  const amt = v => PUB ? share(v / total) : money(v);
   const seg = el('div', {class: 'seg', role: 'list', 'aria-label': 'Allocation by sleeve'});
   const segTip = el('div', {class: 'tip'});
   const segWrap = el('div', {style: 'position:relative'}, [seg, segTip]);
   for (const p of parts) {
     const share = p.value / total;
-    const b = el('div', {role: 'listitem', tabindex: '0', 'aria-label': `${p.name}: ${money(p.value)}, ${pct(share).replace('+', '')}`,
+    const b = el('div', {role: 'listitem', tabindex: '0', 'aria-label': `${p.name}: ${PUB ? '' : money(p.value) + ', '}${pct(share).replace('+', '')}`,
       style: `width:${(share * 100).toFixed(3)}%;background:var(${ALLOC_VAR[p.name]});color:${INK[p.name] || '#ffffff'}`});
     b.appendChild(el('span', {text: pct(share, 0).replace('+', '')}));
-    const showTip = () => { segTip.replaceChildren(el('div', {class: 'row'}, [el('strong', {text: money(p.value)}), el('span', {class: 'name', text: `${p.name} · ${pct(share).replace('+', '')}`})]));
+    const showTip = () => { segTip.replaceChildren(el('div', {class: 'row'}, [el('strong', {text: pct(share).replace('+', '')}), el('span', {class: 'name', text: PUB ? p.name : `${p.name} · ${money(p.value)}`})]));
       segTip.style.display = 'block'; segTip.style.left = Math.min(b.offsetLeft, seg.clientWidth - segTip.offsetWidth) + 'px'; segTip.style.top = '46px'; };
     b.addEventListener('pointerenter', showTip); b.addEventListener('focus', showTip);
     b.addEventListener('pointerleave', () => segTip.style.display = 'none'); b.addEventListener('blur', () => segTip.style.display = 'none');
@@ -292,8 +313,8 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
   for (const p of parts) { const sw = svgEl('svg', {width: 12, height: 12}); sw.appendChild(svgEl('rect', {width: 12, height: 12, rx: 3, fill: `var(${ALLOC_VAR[p.name]})`}));
     const sp = el('span'); sp.appendChild(sw); sp.appendChild(document.createTextNode(p.name)); alLegend.appendChild(sp); }
   allocCard.appendChild(alLegend);
-  const at = el('table', {}, [el('thead', {}, [el('tr', {}, [el('th', {text: 'Part'}), el('th', {class: 'n', text: 'Value'}), el('th', {class: 'n', text: 'Share'})])])]);
-  const atb = el('tbody'); for (const p of parts) atb.appendChild(el('tr', {}, [el('td', {text: p.name}), el('td', {class: 'n', text: money(p.value)}), el('td', {class: 'n', text: pct(p.value / total).replace('+', '')})]));
+  const at = el('table', {}, [el('thead', {}, [el('tr', {}, [el('th', {text: 'Part'})].concat(PUB ? [] : [el('th', {class: 'n', text: 'Value'})]).concat([el('th', {class: 'n', text: 'Share'})]))])]);
+  const atb = el('tbody'); for (const p of parts) atb.appendChild(el('tr', {}, [el('td', {text: p.name})].concat(PUB ? [] : [el('td', {class: 'n', text: money(p.value)})]).concat([el('td', {class: 'n', text: pct(p.value / total).replace('+', '')})])));
   at.appendChild(atb); allocCard.appendChild(el('details', {}, [el('summary', {text: 'Show as table'}), at]));
   app.appendChild(allocCard);
   function fitSegLabels() { for (const b of seg.children) { const sp = b.firstChild; if (!sp) continue; sp.style.display = '';
@@ -317,7 +338,12 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
     }
     app.appendChild(card);
   }
-  table('Positions', 'Weights of the blend\'s value now; targets are this month\'s. Rows with no shares are still queued.', [
+  if (PUB) table('Positions', 'Weights now vs this month\'s targets. Return = gain or loss on each position since it was bought.', [
+    {h: 'Ticker', f: r => r.ticker}, {h: 'Sleeve', f: r => r.sleeve},
+    {h: 'Weight', n: 1, f: r => r.held ? share(r.weight) : 'queued'}, {h: 'Target', n: 1, f: r => r.target ? share(r.target) : '—'},
+    {h: 'Return', n: 1, f: r => r.pnl_pct == null ? '—' : deltaSpan(r.pnl_pct, pct(r.pnl_pct))},
+  ], D.positions);
+  else table('Positions', 'Weights of the blend\'s value now; targets are this month\'s. Rows with no shares are still queued.', [
     {h: 'Ticker', f: r => r.ticker}, {h: 'Sleeve', f: r => r.sleeve},
     {h: 'Shares', n: 1, f: r => num(r.shares)}, {h: 'Price', n: 1, f: r => money(r.price)}, {h: 'Value', n: 1, f: r => money(r.value)},
     {h: 'Weight', n: 1, f: r => pct(r.weight).replace('+', '')}, {h: 'Target', n: 1, f: r => r.target ? pct(r.target).replace('+', '') : '—'},
@@ -326,7 +352,11 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
   ], D.positions);
   table('Monthly returns', 'Blend: time-weighted, excluding dividends. Others: total return.',
     [{h: 'Month', f: r => r.month}].concat(D.monthly_cols.map(c => ({h: c, n: 1, f: r => pct(r[c])}))), D.monthly);
-  table('Orders', 'Every order the blend sent, newest first, with what filled (from Webull\'s own order records).', [
+  if (PUB) table('Orders', 'Every order, newest first (sizes hidden). Limit and fill prices are market prices.', [
+    {h: 'Date', f: r => r.date}, {h: 'Run', f: r => r.mode}, {h: 'Side', f: r => r.side}, {h: 'Ticker', f: r => r.ticker},
+    {h: 'Limit', n: 1, f: r => money(r.limit)}, {h: 'Avg fill', n: 1, f: r => money(r.avg)}, {h: 'Outcome', f: r => r.status}, {h: 'Why', f: r => r.reason || ''},
+  ], D.trades, 25);
+  else table('Orders', 'Every order the blend sent, newest first, with what filled (from Webull\'s own order records).', [
     {h: 'Date', f: r => r.date}, {h: 'Run', f: r => r.mode}, {h: 'Side', f: r => r.side}, {h: 'Ticker', f: r => r.ticker},
     {h: 'Ordered', n: 1, f: r => num(r.shares)}, {h: 'Limit', n: 1, f: r => money(r.limit)}, {h: 'Filled', n: 1, f: r => num(r.filled)},
     {h: 'Avg price', n: 1, f: r => money(r.avg)}, {h: 'Fee', n: 1, f: r => money(r.fee)}, {h: 'Outcome', f: r => r.status}, {h: 'Why', f: r => r.reason || ''},

@@ -1,5 +1,7 @@
 # 50/50 Momentum Blend
 
+**Live dashboard:** <https://mmiah00.github.io/halal-stock-strat/blend/> (updated after each trading day; dollar amounts are hidden, results are shown as percentages and growth of 100)
+
 A monthly, long-only momentum strategy for a halal-screened list of US stocks. Half the money
 follows **steady winners**: stocks that went up the most over the past year *relative to how bumpy
 the ride was*. The other half follows **recent leaders**: stocks that went up the most over the past
