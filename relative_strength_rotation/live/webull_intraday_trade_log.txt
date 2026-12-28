@@ -544,3 +544,14 @@
 2026-12-28T14:31:14.802959+00:00 | BUY INTU -> FAILED: HTTP Status: 417, Code: OPENAPI_DAY_BUYING_POWER_INSUFFICIENT, Msg: Buying power is insufficient. Please cancel open buy orders (if any) and try again., RequestID: f56010dd-571a-47fd-876d-45f78280cc12 | balance=$-7.97
 2026-12-28T14:31:16.248127+00:00 | BUY NOW -> FAILED: HTTP Status: 417, Code: OPENAPI_DAY_BUYING_POWER_INSUFFICIENT, Msg: Buying power is insufficient. Please cancel open buy orders (if any) and try again., RequestID: 5a2ba811-cddc-4446-933a-c4ac724703df | balance=$-7.97
 2026-12-28T14:31:17.667716+00:00 | BUY SNPS -> FAILED: HTTP Status: 417, Code: OPENAPI_DAY_BUYING_POWER_INSUFFICIENT, Msg: Buying power is insufficient. Please cancel open buy orders (if any) and try again., RequestID: a4fad8ff-7ea8-4706-83ce-955313f312ad | balance=unknown
+2026-12-28T16:30:43.061963+00:00 | SELL ADBE -> SUCCESS | balance=unknown
+2026-12-28T16:30:44.606313+00:00 | SELL AMD -> SUCCESS | balance=unknown
+2026-12-28T16:30:45.954858+00:00 | SELL APP -> SUCCESS | balance=$-7.97
+2026-12-28T16:30:47.556111+00:00 | SELL FAST -> SUCCESS | balance=$-7.97
+2026-12-28T16:30:49.116964+00:00 | SELL GOLD -> SUCCESS | balance=unknown
+2026-12-28T16:30:50.599041+00:00 | SELL INTC -> SUCCESS | balance=$-7.97
+2026-12-28T16:30:52.187406+00:00 | SELL INTU -> SUCCESS | balance=$-7.97
+2026-12-28T16:30:53.781668+00:00 | SELL MCHP -> SUCCESS | balance=$-7.97
+2026-12-28T16:30:55.380925+00:00 | SELL MPWR -> SUCCESS | balance=unknown
+2026-12-28T16:30:56.706980+00:00 | SELL NVDA -> SUCCESS | balance=$-7.97
+2026-12-28T16:30:58.259493+00:00 | SELL ORCL -> SUCCESS | balance=$-7.97
