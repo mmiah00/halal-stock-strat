@@ -587,3 +587,7 @@
 2026-12-29T18:30:51.697676+00:00 | SELL AVGO -> SUCCESS | balance=$-21.44
 2026-12-29T18:30:53.528569+00:00 | SELL CVX -> SUCCESS | balance=$-21.44
 2026-12-29T18:30:55.357435+00:00 | SELL ROST -> SUCCESS | balance=unknown
+2026-12-29T20:30:40.884225+00:00 | SELL CRWD -> SUCCESS | balance=unknown
+2026-12-29T20:30:42.467370+00:00 | SELL CSCO -> FAILED: HTTP Status: 417, Code: OPENAPI_ORDER_NOT_SUPPORT_REVERSE_OPTION, Msg: This order cannot be entered because it will reverse an existing position. You may need to close an open position, or cancel an open order, before you can submit this order., RequestID: ccb511a4-0f9b-4e60-b93f-afe258b478b8 | balance=unknown
+2026-12-29T20:30:43.843913+00:00 | SELL FTNT -> FAILED: HTTP Status: 417, Code: OPENAPI_ORDER_NOT_SUPPORT_REVERSE_OPTION, Msg: This order cannot be entered because it will reverse an existing position. You may need to close an open position, or cancel an open order, before you can submit this order., RequestID: 5de53c27-8b80-4224-b2b4-47d8c90105b4 | balance=$-21.44
+2026-12-29T20:30:45.604261+00:00 | SELL PANW -> SUCCESS | balance=$-21.44
