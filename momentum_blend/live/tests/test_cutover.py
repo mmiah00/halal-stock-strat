@@ -31,13 +31,19 @@ def test_real_universe_excludes_personal_holdings():
     assert {'NVDA', 'AMD', 'INTC', 'URI'} <= u
 
 
+def _as_dry(src: str) -> str:
+    """The real blend_webull.py with DRY_RUN = True, whatever the real file says now (it went live at the cutover)."""
+    return src.replace('\nDRY_RUN = False', '\nDRY_RUN = True', 1)
+
+
 def test_flip_dry_run():
     src = 'x = 1\nDRY_RUN = True\n# DRY_RUN = True in a comment stays\n'
     out = C.flip_dry_run(src)
     assert out.splitlines()[1] == 'DRY_RUN = False' and out.splitlines()[2].startswith('# DRY_RUN = True')
     with pytest.raises(ValueError):
         C.flip_dry_run(out)                                   # already live: refuses
-    assert C.flip_dry_run(C.WEBULL_SCRIPT.read_text()).count('\nDRY_RUN = False') == 1   # real file is still dry
+    real = _as_dry(C.WEBULL_SCRIPT.read_text())              # the real file is live since the cutover
+    assert C.flip_dry_run(real).count('\nDRY_RUN = False') == 1
 
 
 @pytest.mark.parametrize('when,ok', [
@@ -72,7 +78,7 @@ def cut(tmp_path, monkeypatch):
     st, va = tmp_path / 'state', tmp_path / 'vault'
     st.mkdir()
     script = tmp_path / 'blend_webull.py'
-    script.write_text(C.WEBULL_SCRIPT.read_text())
+    script.write_text(_as_dry(C.WEBULL_SCRIPT.read_text()))   # as it was before the cutover
     (st / 'blend_ledger.json').write_text('{"provisional": true}')
     (st / 'blend_state.json').write_text('{}')
     monkeypatch.setattr(C, 'LEDGER_PATH', st / 'blend_ledger.json')

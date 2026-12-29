@@ -68,7 +68,7 @@ from blend_ledger import LEDGER_PATH, Ledger  # noqa: E402
 # ---------------------------------------------------------------------------------------------
 # Settings
 # ---------------------------------------------------------------------------------------------
-DRY_RUN = True
+DRY_RUN = False
 
 TZ_CT = 'America/Chicago'
 TRADE_TIME_CT = (8, 45)
