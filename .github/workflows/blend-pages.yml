@@ -1,7 +1,7 @@
 name: Momentum Blend — public dashboard (GitHub Pages)
 
-# Rebuilds and deploys the public website after every run of the blend workflow (and on the "Run
-# workflow" button). Separate from the trading workflow on purpose: a failure here can never touch
+# Rebuilds and deploys the public website after every run of the blend workflow, when the site or
+# dashboard code changes on main, and on the "Run workflow" button. Separate from the trading workflow on purpose: a failure here can never touch
 # trading.
 #
 # PRIVACY: the site is public. build_dashboard.py --public builds the page from an allowlist of
@@ -16,6 +16,13 @@ on:
   workflow_run:
     workflows: ['Momentum Blend — monthly (live)']
     types: [completed]
+  push:                                  # a design/code change goes live without waiting for the next run
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'momentum_blend/live/build_dashboard.py'
+      - 'momentum_blend/live/dashboard_template.html'
+      - '.github/workflows/blend-pages.yml'
   workflow_dispatch: {}
 
 permissions:
