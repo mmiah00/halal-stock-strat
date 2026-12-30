@@ -39,6 +39,8 @@ from blend_ledger import Ledger   # noqa: E402
 
 TEMPLATE = HERE / 'dashboard_template.html'
 OUTPUT = HERE / 'dashboard.html'
+FONTS_DIR = HERE.parents[1] / 'site' / 'fonts'   # SIL OFL fonts (licences alongside); inlined so the page stays offline
+FONTS = [('Abril Fatface', 400, 'abril-fatface-400.woff2'), ('Lato', 400, 'lato-400.woff2'), ('Lato', 700, 'lato-700.woff2')]
 TZ_NY = 'America/New_York'
 MODEL_COST_BPS = 5
 BENCHMARKS = ['SPY', 'SPUS']
@@ -309,7 +311,8 @@ def build(state_dir: Path, picks_dir: Path, offline: bool) -> dict:
 
 PUBLIC_NOTES = [
     'Real money, real fills. Amounts are hidden on purpose: values are shown as growth of 100 from the start, '
-    'and weights as shares of the portfolio. No dollar amounts or share counts are published.',
+    'and weights as shares of the portfolio. No account amounts (value, cash, P&L) or share counts are published; '
+    'the prices in the orders table are per-share market prices.',
     'History is rebuilt each day from the strategy\'s own ledger and every filled order, valued at the daily close; '
     'the blend line is a time-weighted return.',
     '"Same picks, ideal execution" holds each month\'s targets from the close before its first trading day, fully '
@@ -347,8 +350,22 @@ def public_view(d: dict) -> dict:
     }
 
 
+def font_faces() -> str:
+    """@font-face rules with the fonts inlined as base64, so the page makes no network requests (works offline,
+    and the public site sends visitors nowhere else). A missing file just falls back to the system font."""
+    import base64
+    rules = []
+    for family, weight, name in FONTS:
+        f = FONTS_DIR / name
+        if f.exists():
+            b64 = base64.b64encode(f.read_bytes()).decode()
+            rules.append(f"@font-face{{font-family:'{family}';font-style:normal;font-weight:{weight};font-display:swap;"
+                         f"src:url(data:font/woff2;base64,{b64}) format('woff2');}}")
+    return '\n'.join(rules)
+
+
 def render(data: dict, out: Path) -> None:
-    html = TEMPLATE.read_text()
+    html = TEMPLATE.read_text().replace('/*__FONTS__*/', font_faces())
     payload = json.dumps(data, default=lambda x: None if x is None or (isinstance(x, float) and np.isnan(x)) else float(x))
     payload = payload.replace('</', '<\\/')                  # never close the <script> early
     out.write_text(html.replace('/*__DATA__*/null', payload))

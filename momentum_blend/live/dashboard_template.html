@@ -4,86 +4,131 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Momentum blend: live ledger</title>
-<!-- build_dashboard.py replaces the placeholder below with the data. Self-contained: no network. -->
+<!-- build_dashboard.py fills in the fonts (inlined from site/fonts, SIL OFL) and the data. Self-contained: no network. -->
 <script>window.__DATA__ = /*__DATA__*/null;</script>
+<style>/*__FONTS__*/</style>
 <style>
-/* Palette: dataviz reference palette. Lines = categorical slots 1-4 (validated adjacent, both modes);
-   allocation bar = slots 5-8 in documented order (magenta, green, violet, red; validated both modes). */
+/* Theme: brand palette (dark green #173E2C, rose #CF8A93, olive #9CAF88, blush #E6C1BC, antique white #F7F3E8)
+   for the page; Abril Fatface headings, Lato body. Chart colours are the brand hues snapped to steps that pass the
+   dataviz validator (lightness band, chroma floor, adjacent CVD dE >= 8, normal-vision dE >= 15, contrast >= 3:1):
+   lines   light #08633d #ce677a #275c8f #aa7b24 on #FFFDF8 (CVD 12.4) | dark #25ae71 #ae5666 #2c90e8 #aa7b24 on #16291F (9.6)
+   alloc   light #028f95 #465c12 #713c6d #ad5236 on #FFFDF8 (CVD 12.3) | dark #028f95 #7da418 #9b5b96 #e36b40 on #16291F (17.0)
+   The raw brand rose/olive can't be series colours: rose vs olive is dE 2.9 under deuteranopia. */
 .viz-root {
   color-scheme: light;
-  --page: #f9f9f9; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666;
-  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
-  --up: #006c10; --down: #dc3c3d; --neutral-fill: #c2c2c2; --neutral-ink: #0b0b0b;
-  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
-  --alloc-1: #ee7fac; --alloc-2: #008a17; --alloc-3: #6a4ce2; --alloc-4: #ec4647;
+  --font-display: "Abril Fatface", Georgia, "Times New Roman", serif;
+  --font-body: "Lato", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --page: #F7F3E8; --surface-1: #FFFDF8; --text-primary: #173E2C; --text-secondary: #55695C;
+  --grid: #ECE4D6; --axis: #C9BEAC; --border: rgba(23,62,44,0.11); --shadow: 0 1px 2px rgba(23,62,44,0.05);
+  --band: #173E2C; --band-ink: #F7F3E8; --band-sub: #E6C1BC; --band-line: rgba(247,243,232,0.30);
+  --rule: #E6C1BC; --accent: #CF8A93; --callout: #F3E1DD; --row-hover: rgba(230,193,188,0.22);
+  --up: #1E6B45; --down: #B03A52; --neutral-fill: #D9D2C3; --neutral-ink: #173E2C;
+  --series-1: #08633d; --series-2: #ce677a; --series-3: #275c8f; --series-4: #aa7b24;
+  --alloc-1: #028f95; --alloc-2: #465c12; --alloc-3: #713c6d; --alloc-4: #ad5236;
+  --alloc-1-ink: #ffffff; --alloc-2-ink: #ffffff; --alloc-3-ink: #ffffff; --alloc-4-ink: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) .viz-root {
     color-scheme: dark;
-    --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
-    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
-    --up: #53c556; --down: #dc3c3d; --neutral-fill: #474747; --neutral-ink: #ffffff;
-    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
-    --alloc-1: #e24d8b; --alloc-2: #0aac23; --alloc-3: #9887ef; --alloc-4: #eb6263;
+    --page: #0F1F17; --surface-1: #16291F; --text-primary: #F7F3E8; --text-secondary: #B8C2B0;
+    --grid: #24392D; --axis: #3E5648; --border: rgba(247,243,232,0.10); --shadow: none;
+    --band: #1D4A35; --band-ink: #F7F3E8; --band-sub: #E6C1BC; --band-line: rgba(247,243,232,0.28);
+    --rule: rgba(230,193,188,0.35); --accent: #CF8A93; --callout: rgba(230,193,188,0.12); --row-hover: rgba(230,193,188,0.08);
+    --up: #7FD3A2; --down: #EFA3AE; --neutral-fill: #4A5A4F; --neutral-ink: #F7F3E8;
+    --series-1: #25ae71; --series-2: #ae5666; --series-3: #2c90e8; --series-4: #aa7b24;
+    --alloc-1: #028f95; --alloc-2: #7da418; --alloc-3: #9b5b96; --alloc-4: #e36b40;
+    --alloc-1-ink: #ffffff; --alloc-2-ink: #173E2C; --alloc-3-ink: #ffffff; --alloc-4-ink: #173E2C;
   }
 }
 :root[data-theme="dark"] .viz-root {
   color-scheme: dark;
-  --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
-  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
-  --up: #53c556; --down: #dc3c3d; --neutral-fill: #474747; --neutral-ink: #ffffff;
-  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
-  --alloc-1: #e24d8b; --alloc-2: #0aac23; --alloc-3: #9887ef; --alloc-4: #eb6263;
+  --page: #0F1F17; --surface-1: #16291F; --text-primary: #F7F3E8; --text-secondary: #B8C2B0;
+  --grid: #24392D; --axis: #3E5648; --border: rgba(247,243,232,0.10); --shadow: none;
+  --band: #1D4A35; --band-ink: #F7F3E8; --band-sub: #E6C1BC; --band-line: rgba(247,243,232,0.28);
+  --rule: rgba(230,193,188,0.35); --accent: #CF8A93; --callout: rgba(230,193,188,0.12); --row-hover: rgba(230,193,188,0.08);
+  --up: #7FD3A2; --down: #EFA3AE; --neutral-fill: #4A5A4F; --neutral-ink: #F7F3E8;
+  --series-1: #25ae71; --series-2: #ae5666; --series-3: #2c90e8; --series-4: #aa7b24;
+  --alloc-1: #028f95; --alloc-2: #7da418; --alloc-3: #9b5b96; --alloc-4: #e36b40;
+  --alloc-1-ink: #ffffff; --alloc-2-ink: #173E2C; --alloc-3-ink: #ffffff; --alloc-4-ink: #173E2C;
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
 .viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.45; }
-main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
-h2 { font-size: 15px; margin: 0 0 2px; font-weight: 600; }
-.sub { color: var(--text-secondary); font-size: 13px; margin: 0; }
-.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-top: 16px; }
+  font-family: var(--font-body); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
+h1, h2 { font-family: var(--font-display); font-weight: 400; letter-spacing: 0.01em; }
+h1 { font-size: 34px; line-height: 1.1; margin: 0 0 10px; }
+h2 { font-size: 23px; line-height: 1.2; margin: 0 0 4px; }
+.sub { color: var(--text-secondary); font-size: 14px; margin: 0; }
+a { color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+  background: var(--band); color: var(--band-ink); border-radius: 14px; padding: 28px 30px 26px; }
+header .sub { color: var(--band-sub); max-width: 760px; }
+header .sub + .sub { margin-top: 10px; }
+header a { color: var(--band-ink); text-decoration-color: var(--band-sub); font-weight: 700; }
+header a:hover { text-decoration-color: var(--band-ink); }
+button.theme { background: transparent; border: 1px solid var(--band-line); color: var(--band-ink); border-radius: 999px;
+  padding: 6px 14px; cursor: pointer; font: inherit; font-size: 13px; white-space: nowrap; }
+button.theme:hover { background: rgba(247,243,232,0.10); }
+button.theme:focus-visible { outline: 2px solid var(--band-sub); outline-offset: 2px; }
+.callout { background: var(--callout); border-left: 4px solid var(--accent); border-radius: 8px;
+  padding: 10px 14px; margin: 16px 0 0; font-size: 14px; }
+
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px;
+  margin-top: 18px; box-shadow: var(--shadow); }
 .hero { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 28px; }
-.hero .value { font-size: 52px; font-weight: 600; line-height: 1; }
-.hero .label { color: var(--text-secondary); font-size: 13px; margin-bottom: 6px; }
-.delta { font-weight: 600; }
+.hero .value { font-family: var(--font-display); font-size: 68px; line-height: 1; letter-spacing: 0.01em;
+  font-variant-numeric: lining-nums; }
+.label, .tile .label, th { text-transform: uppercase; letter-spacing: 0.07em; font-size: 11px; font-weight: 700; }
+.hero .label { color: var(--text-secondary); margin-bottom: 10px; }
+.delta { font-weight: 700; }
 .delta.up { color: var(--up); } .delta.down { color: var(--down); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 18px; }
-.tile { border-top: 1px solid var(--grid); padding-top: 10px; }
-.tile .label { color: var(--text-secondary); font-size: 12px; }
-.tile .value { font-size: 20px; font-weight: 600; }
-.tile .note { color: var(--text-secondary); font-size: 12px; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 4px; color: var(--text-secondary); font-size: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 14px; margin-top: 22px; }
+/* subgrid: label / value / note rows line up across tiles even when a label wraps to two lines */
+.tile { border-top: 2px solid var(--rule); padding-top: 10px; display: grid; grid-row: span 3;
+  grid-template-rows: subgrid; row-gap: 2px; align-content: start; }
+.tile .label { color: var(--text-secondary); }
+.tile .value { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; align-self: end; }
+.tile .note { color: var(--text-secondary); font-size: 13px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 4px; color: var(--text-secondary); font-size: 13px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .chart { position: relative; outline: none; }
-.chart:focus-visible { box-shadow: 0 0 0 2px var(--series-1); border-radius: 4px; }
+.chart:focus-visible { box-shadow: 0 0 0 2px var(--text-primary); border-radius: 4px; }
 .chart svg { display: block; overflow: visible; }
-.chart text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
-.chart text.end { fill: var(--text-primary); font-size: 12px; }
+.chart text { fill: var(--text-secondary); font-family: var(--font-body); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart text.end { fill: var(--text-primary); font-size: 12px; font-weight: 700; }
 .tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
-  border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); min-width: 170px; display: none; z-index: 5; }
-.tip .head { color: var(--text-secondary); margin-bottom: 4px; }
+  border-radius: 10px; padding: 9px 11px; font-size: 13px; box-shadow: 0 6px 18px rgba(23,62,44,.14); min-width: 180px; display: none; z-index: 5; }
+.tip .head { color: var(--text-secondary); margin-bottom: 4px; font-weight: 700; }
 .tip .row { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .tip .row strong { font-variant-numeric: tabular-nums; min-width: 64px; }
 .tip .row span.name { color: var(--text-secondary); }
-.seg { display: flex; gap: 2px; height: 28px; margin-top: 12px; }
-.seg div { border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 12px; font-weight: 600;
+
+.seg { display: flex; gap: 2px; height: 30px; margin-top: 14px; }
+.seg div { border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 12px; font-weight: 700;
   overflow: visible; white-space: nowrap; outline: none; min-width: 0; }
-.seg div:hover, .seg div:focus-visible { filter: brightness(1.08); box-shadow: 0 0 0 2px var(--text-primary); }
-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-th, td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: left; }
-th { color: var(--text-secondary); font-weight: 500; font-size: 12px; }
+.seg div:hover, .seg div:focus-visible { filter: brightness(1.06); box-shadow: 0 0 0 2px var(--text-primary); }
+
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--grid); text-align: left; }
+th { color: var(--text-secondary); border-bottom: 1px solid var(--axis); }
+tbody tr:hover { background: var(--row-hover); }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 .scroll { overflow-x: auto; }
-details { margin-top: 10px; } summary { cursor: pointer; color: var(--text-secondary); font-size: 12px; }
-.banner { border: 1px solid var(--down); border-radius: 8px; padding: 10px 14px; margin-top: 16px; }
+details { margin-top: 12px; } summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; font-weight: 700; }
+summary:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; border-radius: 4px; }
+.banner { border: 1px solid var(--down); background: var(--callout); border-radius: 10px; padding: 10px 14px; margin-top: 16px; }
 .banner strong::before { content: "⚠ "; }
-button.theme { background: none; border: 1px solid var(--border); color: var(--text-secondary); border-radius: 6px;
-  padding: 5px 10px; cursor: pointer; font: inherit; font-size: 12px; }
-ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); font-size: 12px; }
-.empty { color: var(--text-secondary); font-size: 13px; padding: 20px 0; }
+ul.notes { margin: 8px 0 0; padding-left: 18px; color: var(--text-secondary); font-size: 14px; }
+ul.notes li + li { margin-top: 4px; }
+.empty { color: var(--text-secondary); font-size: 14px; padding: 20px 0; }
+@media (max-width: 640px) {
+  header { flex-direction: column; padding: 22px 20px; } h1 { font-size: 28px; }
+  .hero .value { font-size: 52px; } .card { padding: 18px 16px; }
+}
 </style>
 </head>
 <body>
@@ -136,7 +181,7 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
       : [el('h1', {text: 'Momentum blend: live ledger'}),
       el('p', {class: 'sub', text: `The blend's own money only (personal holdings excluded). Data through ${D.data_through}; built ${D.built}.`})]),
     themeBtn]));
-  if (PUB && !D.trades.length) app.appendChild(el('p', {class: 'sub', style: 'margin-top:10px',
+  if (PUB && !D.trades.length) app.appendChild(el('p', {class: 'callout',
     text: 'No trades yet: the first rebalance is on the first trading day of the month. Until then this shows the starting book.'}));
   if (D.issues && D.issues.length) {
     const b = el('div', {class: 'banner'}, [el('strong', {text: 'Check: '})]);
@@ -223,7 +268,7 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
     const ys = ends.map(e => y(e.v)).sort((a, b) => a - b);
     const labelText = e => `${e.s.name.replace(', ideal execution', '')} ${PUB ? e.v.toFixed(1) : money(e.v, 0)}`;
     const showLabels = ys.every((v, k) => k === 0 || v - ys[k - 1] >= 15);
-    if (showLabels) { const c = document.createElement('canvas').getContext('2d'); c.font = '12px system-ui, sans-serif';
+    if (showLabels) { const c = document.createElement('canvas').getContext('2d'); c.font = '700 12px Lato, system-ui, sans-serif';
       m.r = 18 + Math.max(...ends.map(e => c.measureText(labelText(e)).width)); }
     const iw = W - m.l - m.r;
     const x = i => m.l + (dates.length === 1 ? iw / 2 : i * iw / (dates.length - 1));
@@ -291,7 +336,8 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
   const allocCard = el('div', {class: 'card'}, [el('h2', {text: 'Where the money is'}),
     el('p', {class: 'sub', text: `By sleeve for ${S.month || 'the current month'}. A stock in both sleeves holds 1/52 + 1/20 of the portfolio.`})]);
   const ALLOC_VAR = {'Not a target': '--alloc-1', 'Sleeve A': '--alloc-2', 'Both sleeves': '--alloc-3', 'Sleeve B': '--alloc-4', 'Cash': '--neutral-fill'};
-  const INK = {'Cash': 'var(--neutral-ink)'};
+  const INK = {'Not a target': 'var(--alloc-1-ink)', 'Sleeve A': 'var(--alloc-2-ink)', 'Both sleeves': 'var(--alloc-3-ink)',
+               'Sleeve B': 'var(--alloc-4-ink)', 'Cash': 'var(--neutral-ink)'};
   const parts = D.alloc.filter(p => p.value > (PUB ? 0.00005 : 0.005)), total = parts.reduce((a, p) => a + p.value, 0);
   const amt = v => PUB ? share(v / total) : money(v);
   const seg = el('div', {class: 'seg', role: 'list', 'aria-label': 'Allocation by sleeve'});
@@ -366,6 +412,7 @@ ul.notes { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); fo
 
   function renderAll() { renderLine(); fitSegLabels(); }
   renderAll();
+  if (document.fonts) document.fonts.ready.then(renderAll);   // re-measure labels once Lato has loaded
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderAll, 120); });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderAll);
 })();

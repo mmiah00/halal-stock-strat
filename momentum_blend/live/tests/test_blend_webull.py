@@ -284,11 +284,13 @@ def test_simulate_refused_when_live(env, tmp_path):
 def test_simulate_walks_a_month_without_webull(env, monkeypatch):
     monkeypatch.setattr(W, 'DRY_RUN', True)
     monkeypatch.setattr(W, 'Broker', lambda: pytest.fail('simulate must never build a real Broker'))
+    monkeypatch.setattr(W, 'NOTIFY', True)                  # (restored after the test)
     sim = env['tmp'] / 'sim'
     sim.mkdir()
     Ledger(positions={'OLD': 0.5}, cash=150.0, cost_basis={'OLD': 45.0}).save(sim / 'blend_ledger.json')
     for day in ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']:
-        assert W.main(['--simulate', str(sim), '--no-notify'], now=at(day)) == 0
+        assert W.main(['--simulate', str(sim)], now=at(day)) == 0            # no --no-notify: implied
+        assert W.NOTIFY is False                                              # a simulation never emails
     led = Ledger.load(sim / 'blend_ledger.json')
     assert 'OLD' not in led.positions and set(led.positions) <= set(TARGETS.index)
     assert led.settled_cash('2027-01-07') >= -1e-6

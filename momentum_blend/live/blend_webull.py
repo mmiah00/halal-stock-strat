@@ -674,7 +674,7 @@ def main(argv=None, now: pd.Timestamp | None = None) -> int:
                          '--force-date values to walk through a month')
     args = ap.parse_args(argv)
     global NOTIFY, STATE_DIR, STATE_PATH, TRADE_LOG_PATH, PRICE_SOURCE, FILL_WAIT_SECONDS, ORDER_PACING_SECONDS
-    NOTIFY = not args.no_notify
+    NOTIFY = not (args.no_notify or args.simulate)     # a simulation never emails (it would look like a real trade)
 
     setup_logging()
     live = (not DRY_RUN) and args.confirm_live and os.environ.get('CONFIRM_LIVE') == 'YES'
