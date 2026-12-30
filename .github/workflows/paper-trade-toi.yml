@@ -19,8 +19,19 @@ name: Paper Trade — Phase 3 TOI/Reversal (Alpaca paper account)
 # here (once at 5:52am CT, 2h38m before the open), and that stray run held the paper-trade-toi
 # concurrency group, so a correctly-timed run would have queued behind it. See
 # rotation-intraday.yml for the full history. Don't add a `schedule:` block back.
+#
+# ONE trigger per day. Since Dec 25 the cron-job.org job fired every minute from 8:00 to 8:59 AM ET:
+# the 8:00 run held the session (and wasted 90 of its 340 budget minutes waiting for the open, so
+# trading stopped at ~1:41 PM), the next 58 queued and cancelled each other (GitHub keeps one pending
+# run per concurrency group), and the 8:59 one ran a second session from ~1:41 PM. The guard step
+# below now skips any start after 9:45 AM ET unless force=true.
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Run even if started after 9:45 AM ET (a late start is normally a queued duplicate)'
+        type: boolean
+        default: false
 
 concurrency:
   group: paper-trade-toi
@@ -37,30 +48,54 @@ jobs:
       run:
         working-directory: intraday_microstructure
     steps:
+      - name: Skip a late (duplicate) start
+        id: guard
+        working-directory: .
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          now=$(TZ=America/New_York date +%H%M)
+          if [ "$FORCE" != "true" ] && (( 10#$now > 945 )); then
+            echo "::notice::Started at ${now} ET, after the 9:45 AM latest start: most likely a queued duplicate trigger. Skipping (run with force=true to override)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.guard.outputs.skip != 'true'
 
       - uses: actions/setup-python@v5
+        if: steps.guard.outputs.skip != 'true'
         with:
           python-version: '3.12'
 
       - name: Install dependencies
+        if: steps.guard.outputs.skip != 'true'
         run: pip install alpaca-py==0.45.0 pandas==2.3.3 numpy==2.5.4
 
       - name: Run session
+        if: steps.guard.outputs.skip != 'true'
         env:
           ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
           ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
         run: python paper_trade_toi_reversal.py
 
       - name: Commit session state back to the repo
-        if: always()
+        if: always() && steps.guard.outputs.skip != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for f in paper_trade_toi_reversal_state.csv; do
             git add "$f" 2>/dev/null || true
           done
-          if ! git diff --staged --quiet; then
-            git commit -m "Automated: paper-trade session state update [skip ci]"
-            git push
+          if git diff --staged --quiet; then
+            echo "nothing to commit"; exit 0
           fi
+          git commit -m "Automated: paper-trade session state update [skip ci]"
+          # A session lasts hours; other workflows (the blend's daily vault commit, your own pushes)
+          # move main in the meantime, and a bare `git push` is then rejected. That lost every
+          # session's state from Dec 23 to Dec 29 (last saved: Dec 15).
+          for i in 1 2 3; do
+            git pull --rebase --quiet && git push && exit 0
+            sleep $((i * 5))
+          done
+          echo "::error::push failed after 3 attempts"; exit 1
