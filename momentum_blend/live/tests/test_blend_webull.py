@@ -408,6 +408,32 @@ def test_expired_buy_goes_back_in_the_queue(env):
     assert Ledger.load(env['tmp'] / 'ledger.json').positions.get('AAA', 0) > 0
 
 
+
+def test_buy_rejected_on_placement_goes_back_in_the_queue(env):
+    """Webull refuses some orders outright (HTTP 417, e.g. a fractional limit that isn't marketable);
+    those buys must be retried on the top-up days, not dropped until next month."""
+    b = FakeBroker(settled=100.0)
+    env['broker']['obj'] = b
+    real_place = b.place
+
+    def reject_aaa(order, limit):
+        if order.ticker == 'AAA' and order.side == 'BUY':
+            b.placed.append((order.side, order.ticker, order.shares, limit))
+            return 'rejected', 'FAILED: HTTPError: OPENAPI_FRACT_NO_MKT_LMT_QTY_GREAT_1'
+        return real_place(order, limit)
+    b.place = reject_aaa
+    live_run(at('2027-01-04'))
+    st = W.load_state()
+    assert st['queue'].get('AAA') == st['targets']['AAA']       # queued at its target weight
+    assert not any(o['ticker'] == 'AAA' for o in st['open_orders'])
+    assert Ledger.load(env['tmp'] / 'ledger.json').positions.get('AAA', 0) == 0
+    b.place = real_place
+    b.settled += 50.0
+    live_run(at('2027-01-05'))                                    # day 2: the top-up buys it
+    assert [tk for side, tk, *_ in b.placed if side == 'BUY'].count('AAA') == 2
+    assert Ledger.load(env['tmp'] / 'ledger.json').positions.get('AAA', 0) > 0
+    assert 'AAA' not in W.load_state()['queue']
+
 class CheckBroker(FakeBroker):
     """FakeBroker plus the fields blend_check reads."""
     def balance(self):

@@ -434,6 +434,13 @@ def execute(orders: list[O.Order], broker: Broker | None, commit: bool, mode: st
                                              'shares': o.shares, 'placed': str(today.date()), 'applied_qty': 0.0})
                 if persist:
                     persist()
+            elif o.side == 'BUY' and o.ticker in state.get('targets', {}):
+                # Rejected on placement (e.g. Webull's "fractional limit orders under 1 share must be
+                # marketable"): back in the queue so a top-up day retries it, like a buy that expired.
+                state.setdefault('queue', {})[o.ticker] = state['targets'][o.ticker]
+                log.warning('%s buy rejected on placement; queued for the next top-up day', o.ticker)
+                if persist:
+                    persist()
             time.sleep(ORDER_PACING_SECONDS)
         rows.append(row)
     return rows
