@@ -4,3 +4,4 @@
 # Review against your screener each month after the preview email (LIVE_SETUP_PLAN.md, Step 7).
 
 PLTR   # removed from every list at the user's request (2026-12-24)
+PTC    # pending 205/share cash buyout by Schneider Electric (announced 2026-10-05), not a momentum pick
