@@ -110,6 +110,19 @@ class Ledger:
         self.notes.append({'when': pd.Timestamp.now(tz='UTC').isoformat(), 'dividend': ticker,
                            'amount': amount, 'note': note})
 
+    def cash_flow(self, amount: float, note: str = '', when: str | None = None, as_of=None) -> None:
+        """Money YOU move out of (amount < 0) or into (amount > 0) the blend: e.g. a personal purchase paid
+        from the blend's cash, or a deposit that adds capital. The dashboard counts it as a flow (money leaving
+        or arriving), not as a gain or loss. A withdrawal can't exceed the blend's settled cash."""
+        if amount == 0:
+            raise ValueError('amount must not be zero')
+        as_of = pd.Timestamp(as_of) if as_of is not None else pd.Timestamp.now(tz='America/New_York').normalize().tz_localize(None)
+        if amount < 0 and -amount > self.settled_cash(as_of) + 0.005:
+            raise ValueError(f'withdrawal ${-amount:.2f} is more than the blend\'s settled cash ${self.settled_cash(as_of):.2f}')
+        self.cash += amount
+        self.notes.append({'when': when or pd.Timestamp.now(tz='UTC').isoformat(), 'cash_flow': round(amount, 2),
+                           'note': note})
+
     # -- broker check ---------------------------------------------------------------------
     def reconcile(self, broker_positions: dict) -> list[str]:
         """Shrink any ledger position the account no longer fully holds. Returns messages."""
@@ -166,6 +179,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description='Blend ledger')
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('show')
+    for name, sign in (('withdraw', -1), ('deposit', 1)):
+        c = sub.add_parser(name, help=f'record money {"taken out of" if sign < 0 else "added to"} the blend by you')
+        c.add_argument('amount', type=float)
+        c.add_argument('--note', required=True, help='what it was, e.g. "bought 3 XRX personally"')
+        c.add_argument('--date', help='when it happened, YYYY-MM-DD (default: now)')
     ini = sub.add_parser('init')
     ini.add_argument('--snapshot', required=True)
     ini.add_argument('--adopt', required=True, help='comma-separated tickers the blend takes over')
@@ -180,6 +198,13 @@ def main() -> int:
         led = Ledger.from_snapshot(snap, [t.strip().upper() for t in args.adopt.split(',') if t.strip()], as_of)
         led.save()
         print(f'ledger created at {LEDGER_PATH}')
+    if args.cmd in ('withdraw', 'deposit'):
+        led = Ledger.load()
+        amount = abs(args.amount) * (-1 if args.cmd == 'withdraw' else 1)
+        when = pd.Timestamp(args.date, tz='America/New_York').replace(hour=16).tz_convert('UTC').isoformat() if args.date else None
+        led.cash_flow(amount, note=args.note, when=when)
+        led.save()
+        print(f'{args.cmd}: ${abs(amount):.2f} recorded ({args.note}); now run blend_vault.py encrypt, then commit and push')
     led = Ledger.load()
     today = pd.Timestamp.now(tz='America/New_York').normalize().tz_localize(None)
     print(json.dumps({'positions': led.positions, 'cash': round(led.cash, 2),

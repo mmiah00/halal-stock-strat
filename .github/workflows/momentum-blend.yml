@@ -71,6 +71,7 @@ jobs:
           python momentum_blend/live/blend_vault.py decrypt
 
       - name: Run blend
+        id: run
         env:
           CONFIRM_LIVE: 'YES'
           BLEND_PUBLIC_LOGS: '1'
@@ -93,6 +94,26 @@ jobs:
             args+=(--force-date "$FORCE_DATE")
           fi
           python momentum_blend/live/blend_webull.py "${args[@]}"
+
+      # After-run check (read-only; blend_check.py --email). The full report (orders vs Webull, ledger vs
+      # account, weights) goes to your inbox on days with orders or problems; this public log gets one line
+      # with no amounts. Replaces running blend_check.py by hand at ~9:50 AM ET. Never blocks the save below.
+      - name: After-run check
+        if: always() && steps.run.outcome != 'skipped' && format('{0}', inputs.preview) != 'true'
+        continue-on-error: true
+        env:
+          BLEND_PUBLIC_LOGS: '1'
+          WEBULL_APP_KEY: ${{ secrets.WEBULL_APP_KEY }}
+          WEBULL_APP_SECRET: ${{ secrets.WEBULL_APP_SECRET }}
+          WEBULL_ACCOUNT_ID: ${{ secrets.WEBULL_ACCOUNT_ID }}
+          EMAIL_SMTP_USER: ${{ secrets.EMAIL_SMTP_USER }}
+          EMAIL_SMTP_APP_PASSWORD: ${{ secrets.EMAIL_SMTP_APP_PASSWORD }}
+        run: |
+          today=$(TZ=America/New_York date +%F)
+          if grep -qE ",${today},(rebalance|topup)," momentum_blend/live/state/blend_trade_log.csv 2>/dev/null; then
+            sleep 60   # orders went out this run: give the last ones a minute to reach a final state
+          fi
+          python momentum_blend/live/blend_check.py --no-decrypt --email
 
       - name: Encrypt and commit changes
         if: always()  # a failed run can still have booked fills before dying

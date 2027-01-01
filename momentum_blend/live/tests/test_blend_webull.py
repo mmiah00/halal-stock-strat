@@ -479,3 +479,113 @@ def test_partial_fills_book_incremental_price_and_fee(env):
     assert led.positions['AAA'] == pytest.approx(2.0)
     assert led.cash == pytest.approx(100.0 - 22.0 - 0.03)            # total cost 10 + 12, fee once
     assert state['open_orders'] == []
+
+
+class AcctBroker(CheckBroker):
+    """Cash and value come from the account itself (not the ledger), like the real Webull balance."""
+    def __init__(self, settled=100.0, cash=150.0):
+        super().__init__(settled=settled)
+        self.cash = cash
+
+    def place(self, order, limit):
+        coid, st = super().place(order, limit)
+        self.cash += (-1 if order.side == 'BUY' else 1) * order.shares * order.ref_price
+        return coid, st
+
+    def balance(self):
+        nav = sum(q * PRICES.get(t, 10.0) for t, q in self.pos.items()) + self.cash
+        return {'settled_cash': self.settled, 'cash_balance': self.cash, 'net_liquidation_value': nav}
+
+
+def _late_fill_day(env):
+    """Day 1 where the first buy is still WORKING when the run ends, then fills before the check."""
+    b = AcctBroker()
+    env['broker']['obj'] = b
+    real_place, late = b.place, {}
+
+    def place_first_buy_working(order, limit):
+        coid, st = real_place(order, limit)
+        if order.side == 'BUY' and not late:
+            cost = order.shares * order.ref_price
+            b.orders[coid].update(status='WORKING', filled_qty=0.0)
+            b.pos[order.ticker] -= order.shares
+            b.settled += cost
+            b.cash += cost
+            late.update(coid=coid, order=order, cost=cost)
+        return coid, st
+    b.place = place_first_buy_working
+    live_run(at('2027-01-04'))
+    o = late['order']                                     # ...and it fills a minute after the run
+    b.orders[late['coid']].update(status='FILLED', filled_qty=o.shares, filled_price=o.ref_price)
+    b.pos[o.ticker] = b.pos.get(o.ticker, 0) + o.shares
+    b.settled -= late['cost']
+    b.cash -= late['cost']
+    return b, o
+
+
+def test_blend_check_late_fill_is_a_note_not_a_problem(env, monkeypatch):
+    import blend_check as BC
+    b, o = _late_fill_day(env)
+    issues, notes, n, report = BC.run_check(pd.Timestamp('2027-01-04'), Ledger.load(W.LEDGER_PATH), W.load_state(), b)
+    assert issues == [] and n > 0
+    assert any(f'{o.ticker}: filled' in x and 'next run books it' in x for x in notes)
+    assert any('more cash than the account' in x and 'expected' in x for x in notes)   # not a false alarm
+    assert 'OK:' in report
+
+
+def test_blend_check_email_mode_keeps_amounts_out_of_the_log(env, monkeypatch, capsys):
+    import blend_check as BC
+    _late_fill_day(env)
+    capsys.readouterr()                                                       # drop the blend run's own log
+    monkeypatch.setattr(BC, 'LEDGER_PATH', W.LEDGER_PATH)
+    sent = []
+    monkeypatch.setattr(W, 'notify', lambda subject, lines, table=None, public_summary=None: sent.append((subject, lines, public_summary)))
+    assert BC.main(['--no-decrypt', '--date', '2027-01-04', '--email']) == 0
+    out = capsys.readouterr().out.strip()
+    assert out.startswith('blend check 2027-01-04: OK;') and 'emailed' in out
+    assert '$' not in out and len(out.splitlines()) == 1                     # the Actions log is public
+    (subject, lines, public), = sent
+    assert subject == 'Blend check 2027-01-04: OK' and '<pre' in lines[0] and '$' in lines[0]
+    assert '$' not in public[0]
+
+    sent.clear()                                                              # a day without orders: no email
+    assert BC.main(['--no-decrypt', '--date', '2027-01-07', '--email']) == 0
+    assert sent == [] and 'no email' in capsys.readouterr().out
+
+
+class MarkBroker(AcctBroker):
+    """Net liquidation is built from market_value, and last_price sits 2% above it (as Webull's can)."""
+    def raw_positions(self):
+        return [{'symbol': t, 'quantity': q, 'market_value': q * PRICES.get(t, 10.0),
+                 'last_price': PRICES.get(t, 10.0) * 1.02} for t, q in self.pos.items()]
+
+
+def test_blend_check_prices_like_net_liquidation_and_a_recorded_withdrawal_clears_it(env):
+    import blend_check as BC
+    b = MarkBroker()
+    env['broker']['obj'] = b
+    live_run(at('2027-01-04'))
+    b.pos['XRX'] = 30.0                          # $300 of personal shares: $6 of noise at last_price
+    check = lambda: BC.run_check(pd.Timestamp('2027-01-04'), Ledger.load(W.LEDGER_PATH), W.load_state(), b)[0]
+    assert check() == []
+    b.cash -= 4.02                               # ... paid for with the blend's cash
+    assert any('more cash than the account' in x for x in check())
+    led = Ledger.load(W.LEDGER_PATH)
+    led.cash_flow(-4.02, 'bought XRX personally')
+    led.save(W.LEDGER_PATH)
+    assert check() == []
+
+
+def test_blend_check_email_flags_a_real_mismatch(env, monkeypatch, capsys):
+    import blend_check as BC
+    b = AcctBroker()
+    env['broker']['obj'] = b
+    live_run(at('2027-01-04'))
+    held = next(t for t, q in Ledger.load(W.LEDGER_PATH).positions.items() if q > 0)
+    b.pos[held] = 0.0                                                          # sold by hand in the app
+    monkeypatch.setattr(BC, 'LEDGER_PATH', W.LEDGER_PATH)
+    sent = []
+    monkeypatch.setattr(W, 'notify', lambda subject, lines, table=None, public_summary=None: sent.append(subject))
+    assert BC.main(['--no-decrypt', '--date', '2027-01-04', '--email']) == 1
+    assert sent and sent[0].startswith('Blend check 2027-01-04: LOOK AT')
+    assert 'LOOK AT' in capsys.readouterr().out

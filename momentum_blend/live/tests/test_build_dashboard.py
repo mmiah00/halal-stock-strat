@@ -43,7 +43,7 @@ def test_back_out_matches_forward():
     led = Ledger(positions={'NEW': 2.0}, cash=9.9, notes=[])
     log = pd.DataFrame([{'mode': 'fill', 'date': '2027-01-05', 'ticker': 'OLD', 'side': 'SELL', 'filled_qty': 1.0, 'filled_price': 100.0, 'fee': 0.0},
                         {'mode': 'fill', 'date': '2027-01-05', 'ticker': 'NEW', 'side': 'BUY', 'filled_qty': 2.0, 'filled_price': 70.0, 'fee': 0.1}])
-    start, fills, recs, divs = B.load_events(led, log)
+    start, fills, recs, divs, flows = B.load_events(led, log)
     assert start['positions'] == {'OLD': 1.0} and start['cash'] == pytest.approx(50.0) and start['as_of'] == '2027-01-04'
 
 
@@ -82,3 +82,26 @@ def test_public_view_leaks_no_amounts():
     assert set(pub['positions'][0]) == {'ticker', 'sleeve', 'held', 'weight', 'target', 'pnl_pct'}
     assert set(pub['trades'][0]) == {'date', 'mode', 'side', 'ticker', 'limit', 'avg', 'status', 'reason'}
     assert pytest.approx(sum(a['value'] for a in pub['alloc'])) == 1.0
+
+
+def test_withdrawal_is_a_flow_not_a_loss_and_holidays_land_on_a_session():
+    start = {'as_of': '2027-01-04', 'positions': {'A': 1.0}, 'cash': 100.0}
+    px = pd.DataFrame({'A': [50, 50, 55, 55.0]}, index=DAYS)
+    flows = [{'date': pd.Timestamp('2027-01-09'), 'amount': -10.0}]       # a Saturday: counts at Fri Jan 7's close
+    hist, pos, cash = B.rebuild(start, _fills([]), [], [], px, DAYS, flows)
+    assert cash == pytest.approx(90.0) and hist['flow'].iloc[-1] == pytest.approx(-10.0)
+    idx = B.twr_index(hist['nav'], hist['flow'])
+    assert idx.iloc[-1] == pytest.approx(idx.iloc[-2])                    # $10 out that day is not a loss
+    assert B._on_session(pd.Timestamp('2027-01-04'), DAYS, pd.Timestamp('2027-01-04')) == DAYS[1]   # never the start day
+
+
+def test_ledger_cash_flow_and_back_out():
+    led = Ledger(positions={}, cash=20.0, notes=[])
+    led.cash_flow(-3.86, note='bought 3 XRX personally', when='2027-01-05T21:00:00+00:00', as_of='2027-01-05')
+    assert led.cash == pytest.approx(16.14) and led.notes[-1]['cash_flow'] == -3.86
+    with pytest.raises(ValueError):
+        led.cash_flow(-100.0, as_of='2027-01-05')                          # more than the settled cash
+    log = pd.DataFrame(columns=['mode', 'date', 'ticker', 'side', 'filled_qty', 'filled_price', 'fee'])
+    start, fills, recs, divs, flows = B.load_events(Ledger(positions={}, cash=16.14, notes=[led.notes[-1]],
+                                                            created='2027-01-04T21:00:00+00:00'), log)
+    assert start['cash'] == pytest.approx(20.0) and flows[0]['amount'] == -3.86

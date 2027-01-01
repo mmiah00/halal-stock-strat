@@ -55,7 +55,7 @@ def _ny_date(ts: str) -> pd.Timestamp:
 
 
 def load_events(ledger: Ledger, log: pd.DataFrame):
-    """(start, fills, reconciles, dividends). start = {'as_of', 'positions', 'cash'}."""
+    """(start, fills, reconciles, dividends, cash flows). start = {'as_of', 'positions', 'cash'}."""
     f = log[log['mode'] == 'fill'].copy()
     fills = pd.DataFrame({'date': pd.to_datetime(f['date']), 'ticker': f['ticker'], 'side': f['side'],
                           'qty': f['filled_qty'].astype(float), 'price': f['filled_price'].astype(float),
@@ -64,6 +64,8 @@ def load_events(ledger: Ledger, log: pd.DataFrame):
             for n in ledger.notes if isinstance(n, dict) and 'reconcile' in n]
     divs = [{'date': _ny_date(n['when']), 'ticker': n['dividend'], 'amount': float(n['amount'])}
             for n in ledger.notes if isinstance(n, dict) and 'dividend' in n]
+    flows = [{'date': _ny_date(n['when']), 'amount': float(n['cash_flow'])}       # your withdrawals (<0) / deposits
+             for n in ledger.notes if isinstance(n, dict) and 'cash_flow' in n]
     start = next((n['start'] for n in ledger.notes if isinstance(n, dict) and 'start' in n), None)
     if start is None:                     # older ledger: back the starting book out of the current one
         pos, cash = dict(ledger.positions), ledger.cash
@@ -74,11 +76,11 @@ def load_events(ledger: Ledger, log: pd.DataFrame):
                 pos[r.ticker] = pos.get(r.ticker, 0.0) + r.qty; cash -= r.qty * r.price - r.fee
         for r in recs:
             pos[r['ticker']] = pos.get(r['ticker'], 0.0) + r['removed']
-        cash -= sum(d['amount'] for d in divs)
+        cash -= sum(d['amount'] for d in divs) + sum(x['amount'] for x in flows)
         first = fills['date'].min() if len(fills) else _ny_date(ledger.created or pd.Timestamp.now(tz='UTC').isoformat())
         start = {'as_of': str(SIG.previous_session(first).date()), 'cash': cash,
                  'positions': {t: q for t, q in pos.items() if q > EPS}, 'backed_out': True}
-    return start, fills, recs, divs
+    return start, fills, recs, divs, flows
 
 
 def closes(tickers: list[str], start: pd.Timestamp, last: pd.Timestamp, adjustment: str) -> pd.DataFrame:
@@ -92,14 +94,31 @@ def closes(tickers: list[str], start: pd.Timestamp, last: pd.Timestamp, adjustme
 # ---------------------------------------------------------------------------------------------
 # History
 # ---------------------------------------------------------------------------------------------
-def rebuild(start: dict, fills: pd.DataFrame, recs: list, divs: list, px: pd.DataFrame, sessions: pd.DatetimeIndex):
-    """Daily book at each session's close. Returns (frame[nav, cash, holdings_value, flow], end_positions, end_cash)."""
+def _on_session(date: pd.Timestamp, sessions: pd.DatetimeIndex, as_of: pd.Timestamp) -> pd.Timestamp | None:
+    """The session close an event counts at: the last session on or before it (a holiday or weekend event
+    lands on the previous close), but never the starting day itself (that's the starting book)."""
+    after = sessions[sessions > as_of]
+    if not len(after):
+        return None
+    on = sessions[sessions <= date]
+    return max(on[-1], after[0]) if len(on) else after[0]
+
+
+def rebuild(start: dict, fills: pd.DataFrame, recs: list, divs: list, px: pd.DataFrame, sessions: pd.DatetimeIndex,
+            flows: list = ()):
+    """Daily book at each session's close. Returns (frame[nav, cash, holdings_value, flow], end_positions, end_cash).
+    flow = money that moved in (>0) or out (<0) of the blend that day by you, not by the market."""
     pos, cash = {t: float(q) for t, q in start['positions'].items()}, float(start['cash'])
     px = px.reindex(sessions.union(px.index)).ffill().reindex(sessions)
+    as_of = pd.Timestamp(start['as_of'])
+    at = lambda evs: [{**e, 'date': _on_session(pd.Timestamp(e['date']), sessions, as_of)} for e in evs]   # noqa: E731
+    recs, divs, flows = at(recs), at(divs), at(flows)
     rows = []
     for d in sessions:
         flow = 0.0
-        if d > pd.Timestamp(start['as_of']):
+        if d > as_of:
+            for x in [x for x in flows if x['date'] == d]:
+                cash += x['amount']; flow += x['amount']
             for r in [r for r in recs if r['date'] == d]:
                 removed = min(r['removed'], pos.get(r['ticker'], 0.0))
                 pos[r['ticker']] = pos.get(r['ticker'], 0.0) - removed
@@ -172,7 +191,7 @@ def build(state_dir: Path, picks_dir: Path, offline: bool) -> dict:
     if 'date' not in log:
         log['date'] = pd.to_datetime(log['timestamp'], utc=True).dt.tz_convert(TZ_NY).dt.date.astype(str)
 
-    start, fills, recs, divs = load_events(ledger, log)
+    start, fills, recs, divs, flows = load_events(ledger, log)
     as_of = pd.Timestamp(start['as_of'])
     last = dl.last_completed_session()
     if len(fills):
@@ -184,7 +203,7 @@ def build(state_dir: Path, picks_dir: Path, offline: bool) -> dict:
     px = closes(sorted(held_ever), as_of, last, 'split')
     tr = closes(sorted(model_tickers | set(BENCHMARKS)), as_of, last, 'all')
 
-    hist, end_pos, end_cash = rebuild(start, fills, recs, divs, px, sessions)
+    hist, end_pos, end_cash = rebuild(start, fills, recs, divs, px, sessions, flows)
     nav0 = float(hist['nav'].iloc[0])
     blend = twr_index(hist['nav'], hist['flow']) * nav0
     model = model_path(months, tr, sessions, nav0, as_of) if months else pd.Series(np.nan, index=sessions)
